@@ -41,7 +41,17 @@ for json_file in tqdm(json_files):
     class_to_gray = {}
     index = 0
     GT_or_not = 0
+    infer_list = []
     for annotation in data["annotations"]:
+        if annotation["IOU"] < 0.8:
+            infer_list.append(annotation["label"])
+    infer_list.append("building")
+    infer_list.append("tree")
+    
+    for annotation in data["annotations"]:
+        
+        if annotation["label"] in infer_list:
+            continue
         #inference or GT
         if annotation["IOU"] >= 0.8:
             segmentation = annotation["GT"]
@@ -49,7 +59,7 @@ for json_file in tqdm(json_files):
         else:
             segmentation = annotation["inference"]
             continue
-        
+
         size = segmentation["size"]
         counts = segmentation["counts"]
         class_name = annotation["label"]
@@ -79,6 +89,8 @@ for json_file in tqdm(json_files):
         
         # 将 mask 应用到图像上，mask 为 1 的地方应用灰度值
         combined_image = np.where(mask == 1, gray_value, combined_image)
+    if GT_or_not == 0:
+        continue
     # 构建文件名，包含所有 class_name 和对应的灰度值
     class_name_str = "_".join(class_name_values)
     save_path = os.path.join(save_dir, f"{file_name}_{class_name_str}.png")
@@ -88,6 +100,3 @@ for json_file in tqdm(json_files):
 
     # 使用 PIL 保存图像，避免颜色映射和归一化
     Image.fromarray(combined_image).save(save_path)
-
-    
-

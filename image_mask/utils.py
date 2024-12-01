@@ -102,7 +102,8 @@ def find_max_iou(box1, GT_json_path,Iou_ther=0.9):
     max_iou_index = np.argmax(ious)
     max_iou = ious[max_iou_index]
     max_iou_box = box_list[max_iou_index]
-    return max_iou, result_dict[max_iou_box]
+    
+    return max_iou, result_dict[max_iou_box],max_iou_index
     # if max_iou > Iou_ther:
     #     return result_dict[max_iou_box]
     # else:
@@ -232,3 +233,56 @@ def cxcywh_to_xywh(coordinates, img_width, img_height):
 
     # Return result as [x, y, w, h]
     return [x_min, y_min, w, h]
+def get_crop_image(data, image_np):
+    labels = []
+    h, w = data["Height"], data["width"]
+    mask = np.zeros((h, w), dtype=np.uint8)
+    for annotation in data["annotations"]:
+        #inference or GT
+        if annotation["IOU"] >= 0.8:
+            segmentation = annotation["GT"]
+            GT_or_not = 1
+        else:
+            segmentation = annotation["inference"]
+            continue
+        
+        size = segmentation["size"]
+        counts = segmentation["counts"]
+        class_name = annotation["label"]
+        if class_name not in labels:
+            labels.append(class_name)
+        
+        # 创建一个 RLE 格式的 mask
+        rle_data = {
+            'size': size,
+            'counts': counts
+        }
+        # mask = mask_utils.decode(rle_data)
+        coordinates = annotation["coordinates"]
+        box = cxcywh_to_xywh(coordinates, w, h)
+        # Extract box coordinates
+        x, y, width, height = box
+
+        # Convert coordinates to integers (pixel indices)
+        x_min = int(round(x))
+        y_min = int(round(y))
+        x_max = int(round(x + width))
+        y_max = int(round(y + height))
+
+        # Draw a white rectangle on the mask
+        mask[y_min:y_max, x_min:x_max] = 1
+        
+        color = [255,255,255]
+        # 将 mask 应用到原始图像，mask 为 1 的地方使用随机颜色覆盖
+        alpha = np.clip(1, 0, 1)
+
+            # 遍历 RGB 通道，应用颜色和透明度
+        for c in range(3):  # 对 RGB 三个通道分别处理
+            image_np[:, :, c] = np.where(
+                mask == 1,
+                (1 - alpha) * image_np[:, :, c] + alpha * color[c],
+                image_np[:, :, c]
+            )
+    result_image = Image.fromarray(image_np.astype(np.uint8))
+    result_image.save("crop_image.jpg")
+    return labels

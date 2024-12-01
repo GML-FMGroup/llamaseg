@@ -1,19 +1,15 @@
-import cv2
-import sys
 import torch
 import numpy as np
-from datetime import datetime
-import matplotlib.pyplot as plt
 from segment_anything import sam_model_registry, SamPredictor
 import os
 from tqdm import tqdm
 import json
 from torchvision.ops import box_convert
 import torch
-import pycocotools.mask as mask_utils
 from configs import image_dir, box_json_dir,mask_json_dir, mask_image_dir 
 from configs import DEVICE, sam_checkpoint, model_type, Iou_ther
 from utils import find_max_iou, load_image, save_annotations_to_json, singleMask2rle, show_mask, show_box
+import uuid
 
 
 sam = sam_model_registry[model_type](checkpoint=sam_checkpoint)
@@ -44,8 +40,8 @@ for file_name in tqdm(json_file):
 
     save_mask_json_path = os.path.join(mask_json_dir, file_name)
     save_visual_mask_path = os.path.join(mask_image_dir, file_name_image)
-    if os.path.exists(save_mask_json_path):
-        continue
+    # if os.path.exists(save_mask_json_path):
+    #     continue
     # Open and read the JSON file
     with open(json_path, 'r') as f:
         data = json.load(f)  # Parse the JSON data,annotations[scores,labels,coordinates]
@@ -68,7 +64,7 @@ for file_name in tqdm(json_file):
 
         box = coordinates * torch.Tensor([w, h, w, h])
         input_box = box_convert(boxes=box, in_fmt="cxcywh", out_fmt="xyxy").numpy()
-        max_iou, Rle_data_GT = find_max_iou(input_box, GT_json_path, Iou_ther)
+        max_iou, Rle_data_GT,max_iou_index = find_max_iou(input_box, GT_json_path, Iou_ther)
         
         masks, _, _ = predictor.predict(
             point_coords=None,
@@ -83,40 +79,16 @@ for file_name in tqdm(json_file):
         annotations["inference"] = Rle_data_infer
         annotations["GT"] = Rle_data_GT
         annotations["IOU"] = max_iou
+        annotations["unique_id"] = str(uuid.uuid4())
+        annotations["GT_id"] = int(max_iou_index)
         
-        
-        # if mask_iou_box == None:
-        #     masks, _, _ = predictor.predict(
-        #         point_coords=None,
-        #         point_labels=None,
-        #         box=input_box[None, :],
-        #         multimask_output=False,
-        #     )
-        #     mask = masks[0]
-        #     Rle_data = singleMask2rle(mask)
-        #     Inference_num += 1
-        #     annotations["type"] = "inference"
-        # else:
-        #     Rle_data = mask_iou_box
-        #     mask = mask_utils.decode(mask_iou_box)
-        #     GT_number += 1
-        #     annotations["type"] = "GT"
-
-        # annotations["mask"] = Rle_data
-
-        # # Show the mask and bounding box (assuming these functions are defined elsewhere in your code)
-        # show_mask(mask, plt.gca())
-        # show_box(input_box, plt.gca(), label = label)
         new_annotations.append(annotations)
         
     new_data = {
         "header":data["header"],
-        "annotations":new_annotations,
         "width":w,
-        "Height":h
-        # "Inference":Inference_num,
-        # "GT":GT_number,
-        # "Iou_ther":Iou_ther
+        "Height":h,
+        "annotations":new_annotations
     }
     save_annotations_to_json(save_mask_json_path,new_data)
     # # Hide the axes

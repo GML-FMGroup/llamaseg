@@ -37,12 +37,12 @@ for file_prompt in tqdm(prompts_list):
     image_path = os.path.join(image_dir, file_name)
     save_viusal_path = os.path.join(box_image_dir, file_name)
     save_json_path = os.path.join(box_json_dir, file_name[0:-3] + "json")
-    if os.path.exists(save_json_path):
-        continue
+    # if os.path.exists(save_json_path):
+    #     continue
     try:
         prompt = file_prompt.split(":")[1]
     except:
-        print(f"{file_name} error type")
+        print(f"{file_name} have bo words")
         continue
 
     if len(prompt) > 100:
@@ -51,16 +51,18 @@ for file_prompt in tqdm(prompts_list):
 
     annotated_frame, image = load_image(image_path)
     prompt_list = prompt.split(".")
-
+    #make sure five different words
+    prompt_list = list(set(prompt_list))
+    max_length = min(len(prompt_list), 5)
+    prompt_list = prompt_list[:max_length]
+    
     boxes_list = []
     logits_list = []
     phrases_list = []
 
     for prompt in prompt_list:
         prompt = prompt.lower()
-                
-        if re.fullmatch(r"[a-z\s]+", prompt) == None:# 检查字符串中是否只包含英文单词和空格
-            continue
+
         boxes, logits, phrases = predict(
             model=model,
             image=image,
@@ -68,7 +70,7 @@ for file_prompt in tqdm(prompts_list):
             box_threshold=BOX_TRESHOLD,
             text_threshold=TEXT_TRESHOLD
         )
-        if len(boxes) >= 10:    #box太多就不要了
+        if len(boxes) > 3:    #box太多就不要了
             continue
         # annotated_frame = annotate(image_source=annotated_frame, boxes=boxes, logits=logits, phrases=phrases)#繪畫
 
@@ -79,7 +81,8 @@ for file_prompt in tqdm(prompts_list):
         for phrase in phrases:
             phrases_list.append(phrase)
 
-
+    if len(boxes_list) ==0:
+        continue
     write_json(boxes_list, logits_list, phrases_list, save_json_path, file_name)
     # cv2.imwrite(save_viusal_path, annotated_frame)#繪畫
 

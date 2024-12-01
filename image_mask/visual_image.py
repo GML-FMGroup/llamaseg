@@ -39,11 +39,23 @@ for json_file in tqdm(json_files):
     color_dict = {}
     position_name = []
     h, w = data["Height"], data["width"]
+    GT = 0
+    
+    infer_list = []
     for annotation in data["annotations"]:
+        if annotation["IOU"] < 0.8:
+            infer_list.append(annotation["label"])
+    infer_list.append("building")
+    infer_list.append("tree")
+    
+    for annotation in data["annotations"]:
+        
+        if annotation["label"] in infer_list:
+            continue
         #inference or GT
         if annotation["IOU"] >= 0.8:
             segmentation = annotation["GT"]
-            GT_or_not = 1
+            GT = 1
         else:
             segmentation = annotation["inference"]
             continue
@@ -83,7 +95,8 @@ for json_file in tqdm(json_files):
         #     text_position = (x, y)
         #     position_name.append([text_position, class_name])
         #     drawed_class.append(class_name)
-                
+    if GT == 0:
+        continue
     image_np = draw_class_name(position_name, image_np)
     result_image = Image.fromarray(image_np.astype(np.uint8))
     result_image.save(save_path)
