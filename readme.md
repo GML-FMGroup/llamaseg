@@ -7,6 +7,7 @@
 - 推理核心代码：autoregressive/sample/sample_seg.py
 - VQVAE代码：tokenizer.tokenizer_image.vq_model
 
+### 模型结构
 ![模型结构](model_arch.png)
 
 ### 相关项目：
