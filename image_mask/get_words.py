@@ -7,11 +7,7 @@ import random
 from configs import prompt_txt, image_dir, model_dir
 import re
 import json
-GT_dir = image_dir
 
-image_path = [file for file in os.listdir(image_dir) if file.lower().endswith('.jpg')]
-
-random.shuffle(image_path)
 # default: Load the model on the available device(s)
 model = Qwen2VLForConditionalGeneration.from_pretrained(
     model_dir, torch_dtype="auto", device_map="auto"
@@ -104,44 +100,48 @@ def runtext(word):
         generated_ids_trimmed, skip_special_tokens=True, clean_up_tokenization_spaces=False
     )
     return output_text[0]
+if __name__ == "__main__":
+    GT_dir = image_dir
 
+    image_path = [file for file in os.listdir(image_dir) if file.lower().endswith('.jpg')]
 
-for image_p in tqdm(image_path):
-    file_name = image_p
-    image_file = os.path.join(image_dir, image_p)
-    GT_json_path = os.path.join(GT_dir, file_name.replace("jpg","json"))
-    
-    with open(GT_json_path, 'r') as f:
-        data = json.load(f)  # Parse the JSON data,annotations[scores,labels,coordinates]
-    annotations = data.get("annotations", [])
-    # print(len(annotations))
-    if len(annotations) > 100:
-        continue
-    image = Image.open(image_file)
-    image.thumbnail((128,128))
-    image.save("1.jpg")
-    image_path = "1.jpg"
-
-    output_text = runQwen(image_path, text)
-    output_text = output_text.replace(",", ".")
-    # output_text = output_text.replace(" ", "")
-    output_text = output_text.replace("\\n", ".")
-
-
-    words = output_text.split(".")
-    unique_words = list(set(words))
-    unique_words = [word.lower() for word in unique_words if word != "" and len(word) > 2 and len(word) < 20 and re.fullmatch(r"[a-z]+", word)]
-    # final_words = unique_words
-    # for word in unique_words:
-    #     output = runtext(word)
+    random.shuffle(image_path)
+    for image_p in tqdm(image_path):
+        file_name = image_p
+        image_file = os.path.join(image_dir, image_p)
+        GT_json_path = os.path.join(GT_dir, file_name.replace("jpg","json"))
         
-    #     if output == "False" or output == "false":
-    #         continue
-    #     final_words.append(word)
-        
-    text_words = ".".join(unique_words)
-    if len(text_words) == 0:
-        continue
-    input_text = f"{file_name}:{text_words}"
-    with open(prompt_txt, 'a') as f:
-        f.write(input_text + '\n')  # '\n' ensures the text is on a new line
+        with open(GT_json_path, 'r') as f:
+            data = json.load(f)  # Parse the JSON data,annotations[scores,labels,coordinates]
+        annotations = data.get("annotations", [])
+        # print(len(annotations))
+        if len(annotations) > 100:
+            continue
+        image = Image.open(image_file)
+        image.thumbnail((128,128))
+        image.save("1.jpg")
+        image_path = "1.jpg"
+
+        output_text = runQwen(image_path, text)
+        output_text = output_text.replace(",", ".")
+        # output_text = output_text.replace(" ", "")
+        output_text = output_text.replace("\\n", ".")
+
+
+        words = output_text.split(".")
+        unique_words = list(set(words))
+        unique_words = [word.lower() for word in unique_words if word != "" and len(word) > 2 and len(word) < 20 and re.fullmatch(r"[a-z]+", word)]
+        # final_words = unique_words
+        # for word in unique_words:
+        #     output = runtext(word)
+            
+        #     if output == "False" or output == "false":
+        #         continue
+        #     final_words.append(word)
+            
+        text_words = ".".join(unique_words)
+        if len(text_words) == 0:
+            continue
+        input_text = f"{file_name}:{text_words}"
+        with open(prompt_txt, 'a') as f:
+            f.write(input_text + '\n')  # '\n' ensures the text is on a new line

@@ -37,8 +37,8 @@ for file_prompt in tqdm(prompts_list):
     image_path = os.path.join(image_dir, file_name)
     save_viusal_path = os.path.join(box_image_dir, file_name)
     save_json_path = os.path.join(box_json_dir, file_name[0:-3] + "json")
-    # if os.path.exists(save_json_path):
-    #     continue
+    if os.path.exists(save_json_path):
+        continue
     try:
         prompt = file_prompt.split(":")[1]
     except:
@@ -48,8 +48,12 @@ for file_prompt in tqdm(prompts_list):
     if len(prompt) > 100:
         print(f"{file_name} error words")
         continue
-
-    annotated_frame, image = load_image(image_path)
+    try:
+        annotated_frame, image = load_image(image_path)
+    except:
+        continue
+    
+        
     prompt_list = prompt.split(".")
     #make sure five different words
     prompt_list = list(set(prompt_list))
@@ -70,8 +74,8 @@ for file_prompt in tqdm(prompts_list):
             box_threshold=BOX_TRESHOLD,
             text_threshold=TEXT_TRESHOLD
         )
-        if len(boxes) > 3:    #box太多就不要了
-            continue
+        # if len(boxes) > 3:    #box太多就不要了
+        #     continue
         # annotated_frame = annotate(image_source=annotated_frame, boxes=boxes, logits=logits, phrases=phrases)#繪畫
 
         for box in boxes:

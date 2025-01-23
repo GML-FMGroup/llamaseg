@@ -100,3 +100,6 @@ for json_file in tqdm(json_files):
 
     # 使用 PIL 保存图像，避免颜色映射和归一化
     Image.fromarray(combined_image).save(save_path)
+
+    
+

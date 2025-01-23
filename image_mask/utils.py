@@ -10,7 +10,28 @@ from PIL import Image, ImageDraw, ImageFont
 
 # def is_valid_word(word):
 #     return bool(re.match(r'^[a-zA-Z.]+$', word))
+def draw_boxes_on_image(image_path, box):
+    """
+    在图像上绘制多个红色框。
 
+    参数:
+        image_path (str): 图像文件的路径。
+        boxes (list): 包含多个边界框的列表，每个框是一个形如 [xmin, ymin, xmax, ymax] 的 numpy 数组。
+
+    返回:
+        PIL.Image: 绘制了框的图像。
+    """
+    # 打开并转换图像为 RGB 格式
+    image = Image.open(image_path).convert("RGB")
+    
+    # 创建 ImageDraw 对象以便绘制
+    draw = ImageDraw.Draw(image)
+    
+    box = box.tolist() if isinstance(box, np.ndarray) else box
+    draw.rectangle(box, outline="red", width=3)
+    
+    # 返回绘制了框的图像
+    return image
 
 def write_json(boxes, logits, phrases, save_json_path, file_name):
 

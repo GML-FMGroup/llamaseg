@@ -1,6 +1,6 @@
 import torch
 import numpy as np
-from segment_anything import sam_model_registry, SamPredictor
+# from segment_anything import sam_model_registry, SamPredictor
 import os
 from tqdm import tqdm
 import json
@@ -12,9 +12,9 @@ from utils import find_max_iou, load_image, save_annotations_to_json, singleMask
 import uuid
 
 
-sam = sam_model_registry[model_type](checkpoint=sam_checkpoint)
-sam.to(device=DEVICE)  # 定义模型参数
-predictor = SamPredictor(sam)  # 调用预测模型
+# sam = sam_model_registry[model_type](checkpoint=sam_checkpoint)
+# sam.to(device=DEVICE)  # 定义模型参数
+# predictor = SamPredictor(sam)  # 调用预测模型
 
 json_dir = box_json_dir
 GT_dir = image_dir
@@ -47,7 +47,7 @@ for file_name in tqdm(json_file):
         data = json.load(f)  # Parse the JSON data,annotations[scores,labels,coordinates]
     image = load_image(image_path)
     h, w, _ = image.shape
-    predictor.set_image(image)
+    # predictor.set_image(image)
     # This variable stores the final figure
     final_image = np.copy(image)  # Start with a copy of the original image
 
@@ -66,17 +66,17 @@ for file_name in tqdm(json_file):
         input_box = box_convert(boxes=box, in_fmt="cxcywh", out_fmt="xyxy").numpy()
         max_iou, Rle_data_GT,max_iou_index = find_max_iou(input_box, GT_json_path, Iou_ther)
         
-        masks, _, _ = predictor.predict(
-            point_coords=None,
-            point_labels=None,
-            box=input_box[None, :],
-            multimask_output=False,
-        )
-        mask = masks[0]
-        Rle_data_infer = singleMask2rle(mask)
+        # masks, _, _ = predictor.predict(
+        #     point_coords=None,
+        #     point_labels=None,
+        #     box=input_box[None, :],
+        #     multimask_output=False,
+        # )
+        # mask = masks[0]
+        # Rle_data_infer = singleMask2rle(mask)
         # mask = mask_utils.decode(Rle_data_GT)
             
-        annotations["inference"] = Rle_data_infer
+        # # annotations["inference"] = Rle_data_infer
         annotations["GT"] = Rle_data_GT
         annotations["IOU"] = max_iou
         annotations["unique_id"] = str(uuid.uuid4())

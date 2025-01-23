@@ -1,9 +1,23 @@
 import os
+import argparse
 
 # Get the current working directory
 current_dir = os.getcwd()
+parser = argparse.ArgumentParser(description="Script for processing data")
 
-Data_number = "sa_000006"
+# Add an argument for Data_number
+parser.add_argument(
+    "--data_number", 
+    type=str, 
+    default="sa_000001", 
+    help="Input the Data_number value (default is 'sa_000000')"
+)
+
+# Parse the arguments
+args = parser.parse_args()
+
+# Get the Data_number from arguments
+Data_number = args.data_number
 
 image_dir = os.path.join("/data/wengtengjin/SA1B_dataset/", Data_number)
 
@@ -14,8 +28,8 @@ if not os.path.exists(current_path):
     print(f"Created directory: {current_path}")
 
 #get_words
-prompt_txt = os.path.join(current_path, "output.txt")
-model_dir = "/data/wengtengjin/models/Qwen2-VL-72B-Instruct-GPTQ-Int4"
+prompt_txt = os.path.join(current_path, Data_number + ".txt")
+model_dir = "Qwen/Qwen2-VL-2B-Instruct"
 
 #get_boxes
 box_json_dir = os.path.join(current_path, "box_json")
@@ -33,5 +47,6 @@ sam_checkpoint = "sam_vit_h_4b8939.pth"  # 定义模型路径
 model_type = "vit_h"  # 定义模型类型
 Iou_ther = 0.85
 
-#refine json
-useful_txt = os.path.join(current_path, "useful.txt")
+#des json
+filter_mask_dir = os.path.join(current_path + "/ref_122", "filtered_mask_json")
+des_json_dir = os.path.join(current_path + "/ref_122", "des_json")
