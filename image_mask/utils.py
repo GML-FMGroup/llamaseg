@@ -8,6 +8,36 @@ import pycocotools.mask as mask_utils
 # from scipy.ndimage import label
 from PIL import Image, ImageDraw, ImageFont
 
+def highlight_mask_edge(image_path, mask):
+    """
+    在cv2读取的RGB图片上绘制红色边缘
+    
+    参数：
+    mask   : numpy数组，取值0/1，形状(H, W)
+    image_path : cv2读取后转换的RGB numpy数组，形状(H, W, 3)
+    
+    返回：
+    PIL Image对象：带红色边缘的RGB图像（与原始输入类型解耦）
+    """
+    # Load the image using OpenCV
+    image_brg = cv2.imread(image_path)
+
+    # Convert the image from BGR (OpenCV default) to RGB
+    image_np = cv2.cvtColor(image_brg, cv2.COLOR_BGR2RGB)
+
+    img = image_np.copy()
+    
+    # 转换mask为OpenCV所需格式
+    mask_uint8 = (mask * 255).astype(np.uint8)
+    
+    # 检测外轮廓（注意返回参数兼容性问题）
+    contours, _ = cv2.findContours(mask_uint8, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    
+    # 在RGB图像上绘制green轮廓（使用RGB颜色顺序）
+    cv2.drawContours(img, contours, -1, (0, 255, 0), max(int((mask.sum())*0.000001), 10))  # 注意颜色参数变化
+    
+    return Image.fromarray(img)
+
 # def is_valid_word(word):
 #     return bool(re.match(r'^[a-zA-Z.]+$', word))
 def draw_boxes_on_image(image_path, box):
@@ -28,7 +58,7 @@ def draw_boxes_on_image(image_path, box):
     draw = ImageDraw.Draw(image)
     
     box = box.tolist() if isinstance(box, np.ndarray) else box
-    draw.rectangle(box, outline="red", width=3)
+    draw.rectangle(box, outline="red", width=5)
     
     # 返回绘制了框的图像
     return image

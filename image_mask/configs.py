@@ -22,6 +22,7 @@ Data_number = args.data_number
 image_dir = os.path.join("/data/wengtengjin/SA1B_dataset/", Data_number)
 
 current_path = os.path.join(current_dir, Data_number)
+des_path = os.path.join(current_dir + '/ref_122', Data_number)
 
 if not os.path.exists(current_path):
     os.makedirs(current_path)
@@ -48,5 +49,5 @@ model_type = "vit_h"  # 定义模型类型
 Iou_ther = 0.85
 
 #des json
-filter_mask_dir = os.path.join(current_path + "/ref_122", "filtered_mask_json")
-des_json_dir = os.path.join(current_path + "/ref_122", "des_json")
+filter_mask_dir = os.path.join(des_path, "filtered_mask_json")
+des_json_dir = os.path.join(des_path, "des_json_test_1_26")
