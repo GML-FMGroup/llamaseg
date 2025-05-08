@@ -4,7 +4,7 @@
 ### 数据整理，一共四个文件夹
 - LlamaSeg_exist_dataset: 现有数据集的原始图片目录
 - LlamaSeg_train_0119: 整理后的训练数据，包括mask图片和jsonl数据；另外有refclef数据集的原始图片，因为原始的目录有多层嵌套，因此提取出来集中放在general_dataset/original_image下
-- SA1B: SA1B的图片和mask目录，需要将所有压缩包解压到该目录下，代码会自动处理不同批次的数据所在的文件夹。目录层级如下： ![SA-1B数据目录](sa1b.png)
+- SA1B: SA1B的图片和mask目录，需要将所有压缩包解压到该目录下，代码会自动处理不同批次的数据所在的文件夹。目录层级如下： ![SA-1B数据目录](images/sa1b.png)
 - LlamaSeg_val_and_test_0226：验证集和测试集的mask图片和jsonl数据
 
 ### LlamaSeg 运行
@@ -74,7 +74,7 @@ autoregressive/train/train.py \
  
 
 ### 模型结构
-![模型结构](model_arch.png)
+![模型结构](images/model_arch.png)
 
 
 ### 相关项目：
