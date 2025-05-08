@@ -1,0 +1,13 @@
+torch==2.0.1
+transformers>=4.38.2
+timm>=0.9.16
+accelerate
+sentencepiece
+attrdict
+einops
+tqdm
+timm
+opencv-python
+opencv-python-headless
+scipy
+matplotlib

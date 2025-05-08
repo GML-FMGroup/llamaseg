@@ -1,0 +1,3 @@
+from dataset.dataset_utils import train_original_image_path
+
+print(train_original_image_path)
