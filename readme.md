@@ -4,7 +4,7 @@
 ### 数据整理，一共四个文件夹
 - LlamaSeg_exist_dataset: 现有数据集的原始图片目录
 - LlamaSeg_train_0119: 整理后的训练数据，包括mask图片和jsonl数据；另外有refclef数据集的原始图片，因为原始的目录有多层嵌套，因此提取出来集中放在general_dataset/original_image下
-- SA1B: SA1B的图片和mask目录，需要将所有压缩包解压到该目录下，代码会自动处理不同批次的数据所在的文件夹。目录层级如下： ![模型结构](sa1b.png)
+- SA1B: SA1B的图片和mask目录，需要将所有压缩包解压到该目录下，代码会自动处理不同批次的数据所在的文件夹。目录层级如下： ![SA-1B数据目录](sa1b.png)
 - LlamaSeg_val_and_test_0226：验证集和测试集的mask图片和jsonl数据
 
 ### LlamaSeg 运行
@@ -12,7 +12,7 @@
 - 下载256或384分辨率的SigLIP2  HF: google/siglip2-large-patch16-256 或 google/siglip2-large-patch16-384
 - 在LlamaSeg/dataset/dataset_utils.py内将exist_image_data_root_path指向LlamaSeg_exist_dataset，exist_train_data_root_path指向LlamaSeg_train_0119，sa_image_data_root_path指向SA1B文件夹
 - pip install -r requirements.txt
-- 先预训练预然后再对各个分割任务微调。对于预训练，修改train.sh的参数，vq_ckpt指向VQGAN，data_path指向LlamaSeg_train_0119，val_data_path指向LlamaSeg_val_and_test_0226
+- 先预训练，再对各个分割任务微调。对于预训练，修改pretrain.sh的参数，vq_ckpt指向VQGAN，data_path指向LlamaSeg_train_0119，val_data_path指向LlamaSeg_val_and_test_0226。目前需要Llama_H(1.5B)+256分辨率的结果
 ```
 cd LlamaSeg
 
