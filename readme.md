@@ -8,15 +8,15 @@
 - LlamaSeg_val_and_test_0226：验证集和测试集的mask图片和jsonl数据
 - SA1B: SA1B的图片和mask目录，需要将所有压缩包解压到该目录下，代码会自动处理不同批次的数据所在的文件夹。目录层级： ![SA-1B数据目录](images/sa1b.png)
 
-### 2、LlamaSeg训练
-- 下载LlamaGen的VQGAN权重vq_ds16_t2i.pt  https://huggingface.co/FoundationVision/LlamaGen/resolve/main/vq_ds16_c2i.pt
-- 准备256或384分辨率的SigLIP2。HF地址: google/siglip2-large-patch16-256 或 google/siglip2-large-patch16-384
+### 2、LlamaSeg训练（优先考虑）
+- 下载LlamaGen的VQGAN权重vq_ds16_t2i.pt  https://huggingface.co/FoundationVision/LlamaGen/resolve/main/vq_ds16_t2i.pt
+- 准备256的SigLIP2。HF地址: google/siglip2-large-patch16-384
 - 在LlamaSeg/dataset/dataset_utils.py内：<br>
 (1)exist_image_data_root_path 指向 LlamaSeg_exist_dataset<br>
 (2)exist_train_data_root_path 指向 LlamaSeg_train_0119<br>
 (3)sa_image_data_root_path 指向 SA1B文件夹
 - pip install -r requirements.txt
-- 先预训练，再对各个分割任务微调。对于预训练，目前需要Llama_H(1.5B)+256分辨率的结果，train.sh的参数设置：
+- 先预训练，再对各个分割任务微调。对于预训练，目前需要Llama_L(1.5B)+256分辨率的结果，train.sh的参数设置：
 ```
 # vq_ckpt指向VQGAN
 # data_path指向LlamaSeg_train_0119
