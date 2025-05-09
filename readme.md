@@ -9,7 +9,7 @@
 - SA1B: SA1B的图片和mask目录，需要将所有压缩包解压到该目录下，代码会自动处理不同批次的数据所在的文件夹。目录层级： ![SA-1B数据目录](images/sa1b.png)
 
 ### 2、LlamaSeg训练（优先考虑）
-- 下载LlamaGen的VQGAN权重vq_ds16_t2i.pt  https://huggingface.co/FoundationVision/LlamaGen/resolve/main/vq_ds16_t2i.pt
+- 下载LlamaGen的VQGAN权重vq_ds16_t2i.pt https://huggingface.co/peizesun/llamagen_t2i/resolve/main/vq_ds16_t2i.pt
 - 准备256的SigLIP2。HF地址: google/siglip2-large-patch16-384
 - 在LlamaSeg/dataset/dataset_utils.py内：<br>
 (1)exist_image_data_root_path 指向 LlamaSeg_exist_dataset<br>
