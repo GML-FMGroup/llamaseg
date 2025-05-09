@@ -18,15 +18,15 @@ cd LlamaSeg
     # --selected_dataset "refcoco|refcoco+|refcocog|refclef" \   # referring分割任务
 
 
-CUDA_VISIBLE_DEVICES=1 torchrun \
---nnodes=1 --nproc_per_node=1 --node_rank=0 \
+CUDA_VISIBLE_DEVICES=0,1,2,3 torchrun \
+--nnodes=1 --nproc_per_node=4 --node_rank=0 \
 --master_addr=127.0.0.1 --master_port=12452 \
 autoregressive/train/train.py \
     --vq_ckpt vq_ds16_t2i.pt \
     --data_path LlamaSeg_train_0119 \
     --val_data_path LlamaSeg_val_0119 \
-    --num_workers 12 \
-    --batch_size 52 \
+    --num_workers 6 \
+    --batch_size 24 \
     --llama_model Llama_H \
     --image_size 256 \
     --text_token_num 80 \
