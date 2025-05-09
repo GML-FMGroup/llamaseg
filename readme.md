@@ -10,7 +10,7 @@
 
 ### 2、LlamaSeg训练（优先考虑）
 - 下载LlamaGen的VQGAN权重vq_ds16_t2i.pt https://huggingface.co/peizesun/llamagen_t2i/resolve/main/vq_ds16_t2i.pt
-- 准备256的SigLIP2。HF地址: google/siglip2-large-patch16-384
+- 准备256分辨率的SigLIP2。HF地址: google/siglip2-large-patch16-256
 - 在LlamaSeg/dataset/dataset_utils.py内：<br>
 (1)exist_image_data_root_path 指向 LlamaSeg_exist_dataset<br>
 (2)exist_train_data_root_path 指向 LlamaSeg_train_0119<br>
