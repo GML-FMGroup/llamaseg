@@ -15,7 +15,7 @@ cd LlamaSeg
 # 模型大小 Llama_B: 373M   Llama_L: 770M   Llama_H: 1.5B      
 
 
-CUDA_VISIBLE_DEVICES=0 torchrun \
+CUDA_VISIBLE_DEVICES=0,1,2,3 torchrun \
 --nnodes=1 --nproc_per_node=1 --node_rank=0 \
 --master_addr=127.0.0.1 --master_port=12454 \
 autoregressive/train/train.py \
@@ -31,8 +31,8 @@ autoregressive/train/train.py \
     --clip_model_name SigLIP \
     --clip_model_path google/siglip2-large-patch16-256 \
     --selected_dataset "sa|refcoco|refcoco+|refcocog|refclef" \
-    --num_workers 4 \
-    --batch_size 8 \
+    --num_workers 6 \
+    --batch_size 24 \
     --epochs 4 \
     --lr 2e-4 \
     --weight_decay 5e-2 \
