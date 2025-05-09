@@ -16,7 +16,7 @@
 (2)exist_train_data_root_path 指向 LlamaSeg_train_0119<br>
 (3)sa_image_data_root_path 指向 SA1B文件夹
 - pip install -r requirements.txt
-- 先预训练，再对各个分割任务微调。对于预训练，目前需要Llama_H(1.5B)+256/384分辨率的结果，train.sh的参数设置：
+- 先预训练，再对各个分割任务微调。对于预训练，目前需要Llama_H(1.5B)+256分辨率的结果，train.sh的参数设置：
 ```
 # vq_ckpt指向VQGAN
 # data_path指向LlamaSeg_train_0119
