@@ -260,11 +260,11 @@ def calculate_iou(mask1, mask2, return_both=False):
     """
     # 确保两个 mask 的形状相同
     assert mask1.shape == mask2.shape, f"两个 mask 的形状必须相同 {mask1.shape} {mask2.shape}"
-    mask1[mask1 > 1] == 1
-    mask1[mask1 < 1] == 0
+    mask1[mask1 > 1] = 1
+    mask1[mask1 < 1] = 0
     area_mask1 = mask1.sum(dim=(-1, -2))
-    mask2[mask2 > 1] == 1
-    mask2[mask2 < 1] == 0
+    mask2[mask2 > 1] = 1
+    mask2[mask2 < 1] = 0
     area_mask2 = mask2.sum(dim=(-1, -2))
 
     # 计算交集
