@@ -98,9 +98,13 @@ class TrainSegmentDataset(Dataset):
         iuput_image = Image.open(iuput_image_path).convert("RGB")
         output_mask_image = Image.open(output_mask_image_path)
         output_mask_image = output_mask_image.convert("RGB")
-        assert np.abs(iuput_image.size[0] - output_mask_image.size[0]) < 10 and np.abs(iuput_image.size[1] - output_mask_image.size[1]) < 10
+        # assert np.abs(iuput_image.size[0] - output_mask_image.size[0]) < 10 and np.abs(iuput_image.size[1] - output_mask_image.size[1]) < 10
         if iuput_image.size != output_mask_image.size:
-            iuput_image = iuput_image.resize(output_mask_image.size)
+            ori_mask_y, ori_mask_x = output_mask_image.size
+            output_mask_image = output_mask_image.resize(iuput_image.size)
+            y, x = iuput_image.size
+            x1, y1, x2, y2 = current_data["mask_bbox"]
+            current_data["mask_bbox"] = [x1/ori_mask_x*x, y1/ori_mask_y*y, x2/ori_mask_x*x, y2/ori_mask_y*y]
         
         # iuput_image_o = iuput_image
         # output_mask_image_o = output_mask_image
@@ -121,7 +125,7 @@ class TrainSegmentDataset(Dataset):
 
         else:            
             # image argument
-            if ds_name == 'sa' and current_data["white_pixel_rate"] < 0.2 or self.model_type == 'sft' and random.random() > 0.8:
+            if ds_name == 'sa' and current_data["white_pixel_rate"] < 0.2 and min(iuput_image.size) > self.image_size or self.model_type == 'sft' and random.random() > 0.8:
             # if ds_name == 'sa' and current_data["white_pixel_rate"] < 0.5:
                 crop_iuput_image, crop_output_mask_image = crop_image(current_data["mask_bbox"], iuput_image, output_mask_image)
             else:
