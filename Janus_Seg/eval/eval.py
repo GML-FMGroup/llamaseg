@@ -245,15 +245,15 @@ def main(args):
                 else:
                     if object_names[i] not in iou_score_for_each_semantic_dataset[dataset_names[i]]:
                         iou_score_for_each_semantic_dataset[dataset_names[i]][object_names[i]] = {
-                            'intersection': [intersection],
-                            'fp': [fp],
-                            'fn': [fn],
+                            'intersection': [intersection[i]],
+                            'fp': [fp[i]],
+                            'fn': [fn[i]],
                         }
                         same_token_num_for_each_semantic_dataset[dataset_names[i]][object_names[i]] = [same_token_nums[i]]
                     else:
-                        iou_score_for_each_semantic_dataset[dataset_names[i]][object_names[i]]['intersection'].append(intersection)
-                        iou_score_for_each_semantic_dataset[dataset_names[i]][object_names[i]]['fp'].append(fp)
-                        iou_score_for_each_semantic_dataset[dataset_names[i]][object_names[i]]['fn'].append(fn)
+                        iou_score_for_each_semantic_dataset[dataset_names[i]][object_names[i]]['intersection'].append(intersection[i])
+                        iou_score_for_each_semantic_dataset[dataset_names[i]][object_names[i]]['fp'].append(fp[i])
+                        iou_score_for_each_semantic_dataset[dataset_names[i]][object_names[i]]['fn'].append(fn[i])
                         same_token_num_for_each_semantic_dataset[dataset_names[i]][object_names[i]].append(same_token_nums[i])
 
                 if iou_scores[i] >= 0.5 and dataset_names[i] in ['ade20k', 'refcoco_val']:
