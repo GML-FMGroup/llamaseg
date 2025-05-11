@@ -77,6 +77,8 @@ class TrainValSegmentDataset(Dataset):
 
         if ds_name == 'pc59':
             output_mask_image_path = osp.join(self.output_mask_image_path, 'pc459', f"{current_data['mask_name']}")
+        elif 'ref' in ds_name:
+            output_mask_image_path = osp.join(self.output_mask_image_path, ds_name+'_val', f"{current_data['mask_name']}")
         elif ds_name == 'sa':
             output_mask_image_path = osp.join(self.val_original_image_path[ds_name].replace('original_image', 'original_mask'), f"{current_data['mask_name']}")
         else:
