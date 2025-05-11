@@ -239,6 +239,9 @@ def denormalize(tensor, mean=[0.5, 0.5, 0.5], std=[0.5, 0.5, 0.5]):
     return torch.clamp(denorm, 0, 1)
 
 
+# TP(intersection)：预测为k类且真实为k类的像素数。
+# FP：预测为k类但真实非k类的像素数。
+# FN：真实为k类但预测非k类的像素数。
 def calculate_iou(mask1, mask2, return_both=False):
     """
     计算两个形状相同的 mask 之间的 IoU。
@@ -253,13 +256,23 @@ def calculate_iou(mask1, mask2, return_both=False):
     """
     # 确保两个 mask 的形状相同
     assert mask1.shape == mask2.shape, f"两个 mask 的形状必须相同 {mask1.shape} {mask2.shape}"
+    mask1[mask1 > 1] == 1
+    mask1[mask1 < 1] == 0
+    area_mask1 = mask1.sum(dim=(-1, -2))
+    mask2[mask2 > 1] == 1
+    mask2[mask2 < 1] == 0
+    area_mask2 = mask2.sum(dim=(-1, -2))
+
     # 计算交集
     intersection = torch.logical_and(mask1, mask2).sum(dim=(-1, -2))
     # 计算并集
     union = torch.logical_or(mask1, mask2).sum(dim=(-1, -2))
 
+    fp = area_mask1 - intersection
+    fn = area_mask2 - intersection
+
     if return_both:
-        return (intersection + 1e-7).float().cpu().tolist(), (union + 1e-7).float().cpu().tolist()
+        return (intersection + 1e-7).float().cpu().tolist(), (union + 1e-7).float().cpu().tolist(), fp.float().cpu().tolist(), fn.float().cpu().tolist()
     else:
         # 计算 IoU
         iou = (intersection.float() + 1e-7) / (union.float() + 1e-7)
@@ -291,16 +304,11 @@ def calculate_resize_factor_and_put_zeros(tensor, origin_shape):
 
 
 def get_sa_path(sa_dir_num, image_or_mask):
-    if sa_dir_num <= 120:
-        base_path = train_original_image_path['sa']
-        if image_or_mask == 'mask':
-            base_path = base_path.replace('original_image', 'original_mask')
-        
-        return base_path
-
     end_str = ''
-    if sa_dir_num >= 121 and sa_dir_num <= 149:
-        end_str = '_121'
+    if sa_dir_num >= 0 and sa_dir_num <= 120:
+        end_str = '_0_120'
+    elif sa_dir_num >= 121 and sa_dir_num <= 149:
+        end_str = '_121_149'
     elif sa_dir_num >= 150 and sa_dir_num <= 180:
         end_str = '_150_180'
     elif sa_dir_num >= 181 and sa_dir_num <= 200:
@@ -310,11 +318,12 @@ def get_sa_path(sa_dir_num, image_or_mask):
     elif sa_dir_num >= 221 and sa_dir_num <= 235:
         end_str = '_221_235'
 
-    # "sa": f"{exist_image_data_root_path}/SA-1B_images/SA_1B_train_data_0216/original_image",
+    # "sa": f"{sa_image_data_root_path}/original_image",
     base_path = train_original_image_path['sa']
     if image_or_mask == 'mask':
         base_path = base_path.replace('original_image', 'original_mask')
 
     return base_path + end_str
+
 
     
