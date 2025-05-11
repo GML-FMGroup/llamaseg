@@ -208,7 +208,7 @@ def main(args):
             for i in range(bs):
                 binary_masks_generate = (masks_generate[i][0] > 0).float()
                 # current_mask = calculate_resize_factor_and_put_zeros(binary_masks_generate, original_shapes[i])
-                intersection, union = calculate_iou(binary_masks_generate, binary_gt_masks[i], return_both=True)
+                intersection, union, fp, fn = calculate_iou(binary_masks_generate, binary_gt_masks[i], return_both=True)
                 iou_scores = intersection / union
                 
                 if 'ref' in dataset_names[i]:
@@ -219,10 +219,16 @@ def main(args):
                     same_token_num_for_each_ref_dataset[dataset_names[i]].append(same_token_nums[i])
                 else:
                     if object_names[i] not in iou_score_for_each_semantic_dataset[dataset_names[i]]:
-                        iou_score_for_each_semantic_dataset[dataset_names[i]][object_names[i]] = [iou_scores]
+                        iou_score_for_each_semantic_dataset[dataset_names[i]][object_names[i]] = {
+                            'intersection': [intersection],
+                            'fp': [fp],
+                            'fn': [fn],
+                        }
                         same_token_num_for_each_semantic_dataset[dataset_names[i]][object_names[i]] = [same_token_nums[i]]
                     else:
-                        iou_score_for_each_semantic_dataset[dataset_names[i]][object_names[i]].append(iou_scores)
+                        iou_score_for_each_semantic_dataset[dataset_names[i]][object_names[i]]['intersection'].append(intersection)
+                        iou_score_for_each_semantic_dataset[dataset_names[i]][object_names[i]]['fp'].append(fp)
+                        iou_score_for_each_semantic_dataset[dataset_names[i]][object_names[i]]['fn'].append(fn)
                         same_token_num_for_each_semantic_dataset[dataset_names[i]][object_names[i]].append(same_token_nums[i])
 
                 if iou_scores >= 0.5 and dataset_names[i] in ['ade20k', 'refcoco_val']:
@@ -296,42 +302,34 @@ def main(args):
         if 'ref' in dataset_name:
             continue
         with open(f"{args.output_dir}/{llama_ckpt_name}_{dataset_name}_eval_info.txt", "w") as eval_f:
-            total_eval_count = sum(len(scores) for scores in eval_results.values())
+            total_eval_count = sum(len(scores['fp']) for scores in eval_results.values())
             eval_f.write(f"验证集图片数量: {total_eval_count}\n")
 
-            avg_scores = [sum(scores) / len(scores) for scores in eval_results.values()]
-            if len(avg_scores) == 0:
+            each_category_scores = [sum(scores['intersection']) / (sum(scores['intersection']) + sum(scores['fp']) + sum(scores['fn'])) for scores in eval_results.values()]
+            if len(each_category_scores) == 0:
                 continue
-            avg_of_avg_scores = sum(avg_scores) / len(avg_scores)
-            eval_f.write(f"mIoU: {avg_of_avg_scores:.4f}\n")
-
-            all_scores = [score for scores in eval_results.values() for score in scores]
-            overall_avg_score = sum(all_scores) / len(all_scores)
-            eval_f.write(f"oIoU: {overall_avg_score:.4f}\n")
+            avg_scores = sum(each_category_scores) / len(each_category_scores)
+            eval_f.write(f"mIoU: {avg_scores:.4f}\n")
 
             if dataset_name == 'ade20k':
                 eval_f.write(f"\nmean hausdorff distance: \n")
                 for iou, ahd_res in mean_AHD_results[dataset_name].items():
                     eval_f.write(f"IoU: {iou}, num: {len(ahd_res)}, mean AHD: {round(sum(ahd_res)/len(ahd_res), 6) if len(ahd_res) > 0 else 0}\n")
 
-            sorted_categories = sorted(eval_results.items(), key=lambda x: sum(x[1]) / len(x[1]), reverse=True)
+            sorted_categories = sorted(eval_results.items(), key=lambda x: sum(x[1]['intersection']) / (sum(x[1]['intersection'])+sum(x[1]['fp'])+sum(x[1]['fn'])), reverse=True)
             eval_f.write("\n各个类别验证结果:\n")
-            eval_f.write(f"Class                 Count      Max        Min        Average score     Max Same Token Num   Min Same Token Num   Average Same Token Num\n")
+            eval_f.write(f"Class                 Count      Average score     Max Same Token Num   Min Same Token Num   Average Same Token Num\n")
             for category, scores in sorted_categories:
-                count = len(scores)
+                count = len(scores['fp'])
                 if count == 0:
                     continue
-                max_score = max(scores)
-                min_score = min(scores)
-                avg_score = sum(scores) / count
+                avg_score = sum(scores['intersection']) / sum(scores['intersection']+scores['fp']+scores['fn'])
 
                 same_token_nums = same_token_num_for_each_semantic_dataset[dataset_name][category]
                 max_same_token_num = max(same_token_nums)
                 min_same_token_num = min(same_token_nums)
                 avg_same_token_num = sum(same_token_nums) / count
                 eval_f.write(f"{category:<21} {count:<10} ")
-                eval_f.write(f"{max_score:.5f}".ljust(11))
-                eval_f.write(f"{min_score:.5f}".ljust(11))
                 eval_f.write(f"{avg_score:.5f}".ljust(18))
                 eval_f.write(f"{max_same_token_num:.0f}".ljust(3)+" / "+f"{(max_same_token_num/code_len):.2f}".ljust(15))
                 eval_f.write(f"{min_same_token_num:.0f}".ljust(3)+" / "+f"{(min_same_token_num/code_len):.2f}".ljust(15))
