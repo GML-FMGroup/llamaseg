@@ -77,6 +77,8 @@ class Val_in_Train_Dataset(Dataset):
 
         if ds_name == 'pc59':
             output_mask_image_path = osp.join(self.output_mask_image_path, 'pc459', f"{current_data['mask_name']}")
+        elif 'ref' in ds_name:
+            output_mask_image_path = osp.join(self.output_mask_image_path, ds_name+'_val', f"{current_data['mask_name']}")
         else:
             output_mask_image_path = osp.join(self.output_mask_image_path, ds_name, f"{current_data['mask_name']}")
             
