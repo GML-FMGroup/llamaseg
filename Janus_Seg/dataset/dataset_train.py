@@ -75,72 +75,79 @@ class TrainSegmentDataset(Dataset):
 
 
     def __getitem__(self, index):
-        current_data = self.seg_data[index]
-        ds_name = current_data["dataset"]
-        if ds_name == 'cityscapes':
-            iuput_image_path = osp.join(self.train_original_image_path[ds_name], current_data['image_id'].split('_')[0], f"{current_data['image_id']}.png")
-        elif ds_name == 'sa':
-            sa_path = get_sa_path(current_data['sa_dir_num'], 'image')
-            iuput_image_path = osp.join(sa_path, f"{current_data['image_id']}.jpg")
-            # iuput_image_path = osp.join(self.train_original_image_path[ds_name], f"{current_data['image_id']}.jpg")
-        else:
-            iuput_image_path = osp.join(self.train_original_image_path[ds_name], f"{current_data['image_id']}.jpg")
+        flag = False
+        while flag == False:
+            try:
+                current_data = self.seg_data[index]
+                ds_name = current_data["dataset"]
+                
+                if ds_name == 'cityscapes':
+                    input_image_path = osp.join(self.train_original_image_path[ds_name], current_data['image_id'].split('_')[0], f"{current_data['image_id']}.png")
+                elif ds_name == 'sa':
+                    sa_path = get_sa_path(current_data['sa_dir_num'], 'image')
+                    input_image_path = osp.join(sa_path, f"{current_data['image_id']}.jpg")
+                else:
+                    input_image_path = osp.join(self.train_original_image_path[ds_name], f"{current_data['image_id']}.jpg")
 
-        if ds_name == 'pc59':
-            output_mask_image_path = osp.join(self.output_mask_image_path, 'pc459', f"{current_data['mask_name']}")
-        elif ds_name == 'sa':
-            sa_path = get_sa_path(current_data['sa_dir_num'], 'mask')
-            output_mask_image_path = osp.join(sa_path, f"{current_data['mask_name']}")
-            # output_mask_image_path = osp.join(self.train_original_image_path[ds_name].replace('original_image', 'original_mask'), f"{current_data['mask_name']}")
-        else:
-            output_mask_image_path = osp.join(self.output_mask_image_path, ds_name, f"{current_data['mask_name']}")
+                if ds_name == 'pc59':
+                    output_mask_image_path = osp.join(self.output_mask_image_path, 'pc459', f"{current_data['mask_name']}")
+                elif ds_name == 'sa':
+                    sa_path = get_sa_path(current_data['sa_dir_num'], 'mask')
+                    output_mask_image_path = osp.join(sa_path, f"{current_data['mask_name']}")
+                else:
+                    output_mask_image_path = osp.join(self.output_mask_image_path, ds_name, f"{current_data['mask_name']}")
+
+                input_image = Image.open(input_image_path).convert("RGB")
+                output_mask_image = Image.open(output_mask_image_path).convert("RGB")
+                
+                flag = True
             
-        iuput_image = Image.open(iuput_image_path).convert("RGB")
-        output_mask_image = Image.open(output_mask_image_path)
-        output_mask_image = output_mask_image.convert("RGB")
-        # assert np.abs(iuput_image.size[0] - output_mask_image.size[0]) < 10 and np.abs(iuput_image.size[1] - output_mask_image.size[1]) < 10
-        if iuput_image.size != output_mask_image.size:
+            except Exception as e:
+                print(f"Error reading image at index {index}: {e}")
+                index = random.choice(self.__len__)  # 随机选择新的索引
+                
+        # assert np.abs(input_image.size[0] - output_mask_image.size[0]) < 10 and np.abs(input_image.size[1] - output_mask_image.size[1]) < 10
+        if input_image.size != output_mask_image.size:
             ori_mask_y, ori_mask_x = output_mask_image.size
-            output_mask_image = output_mask_image.resize(iuput_image.size)
-            y, x = iuput_image.size
+            output_mask_image = output_mask_image.resize(input_image.size)
+            y, x = input_image.size
             x1, y1, x2, y2 = current_data["mask_bbox"]
             current_data["mask_bbox"] = [x1/ori_mask_x*x, y1/ori_mask_y*y, x2/ori_mask_x*x, y2/ori_mask_y*y]
         
-        # iuput_image_o = iuput_image
+        # input_image_o = input_image
         # output_mask_image_o = output_mask_image
 
         if ds_name in ["refcoco", "refcocog", "refcoco+", "refclef"] or \
             ds_name == 'sa' and current_data["category"] == "referring":
 
             if random.random() > 0.5 and self.model_type == 'sft':
-                crop_iuput_image = resize_and_pad_image(iuput_image, self.image_size)
+                crop_input_image = resize_and_pad_image(input_image, self.image_size)
                 crop_output_mask_image = resize_and_pad_image(output_mask_image, self.image_size)
             else:
-                crop_iuput_image = iuput_image.resize((self.image_size, self.image_size))
+                crop_input_image = input_image.resize((self.image_size, self.image_size))
                 crop_output_mask_image = output_mask_image.resize((self.image_size, self.image_size))
         
             if random.random() > 0.5 or self.model_type == 'sft':
                 # print("应用随机颜色变化")
-                crop_iuput_image = self.random_color_transform(crop_iuput_image)
+                crop_input_image = self.random_color_transform(crop_input_image)
 
         else:            
             # image argument
-            if ds_name == 'sa' and current_data["white_pixel_rate"] < 0.2 and min(iuput_image.size) > self.image_size or self.model_type == 'sft' and random.random() > 0.8:
-            # if ds_name == 'sa' and current_data["white_pixel_rate"] < 0.5:
-                crop_iuput_image, crop_output_mask_image = crop_image(current_data["mask_bbox"], iuput_image, output_mask_image)
+            if ds_name == 'sa' and current_data["white_pixel_rate"] < 0.2 and min(input_image.size) > self.image_size or self.model_type == 'sft' and random.random() > 0.8:
+                crop_input_image, crop_output_mask_image = crop_image(current_data["mask_bbox"], input_image, output_mask_image)
             else:
-                crop_iuput_image = iuput_image.resize((self.image_size, self.image_size))
+                crop_input_image = input_image.resize((self.image_size, self.image_size))
                 crop_output_mask_image = output_mask_image.resize((self.image_size, self.image_size))
 
             if random.random() > 0.5 and not 'left' in current_data["object_name"] and not 'right' in current_data["object_name"]:
                 # print("应用随机水平翻转")
-                crop_iuput_image = self.horizontal_flip(crop_iuput_image)
+                crop_input_image = self.horizontal_flip(crop_input_image)
                 crop_output_mask_image = self.horizontal_flip(crop_output_mask_image)
 
             if random.random() > 0.5:
                 # print("应用随机颜色变化")
                 # color_transformed = True
-                crop_iuput_image = self.random_color_transform(crop_iuput_image)
+                crop_input_image = self.random_color_transform(crop_input_image)
             # else:
             #     color_transformed = False
 
@@ -166,7 +173,7 @@ class TrainSegmentDataset(Dataset):
             },
             {"role": "<|Assistant|>", "content": ""},
         ]
-        pil_images = [crop_iuput_image]
+        pil_images = [crop_input_image]
         prepare_inputs = self.processor(
             conversations=conversation, images=pil_images, prepare_vqa_data=False, padding_seg_inputs=True, add_image_start_tag=True,
         )
@@ -224,12 +231,12 @@ class TrainVQADataset(Dataset):
     def __getitem__(self, index):
         # print('vqa', self.vqa_data_len, index)
         current_data = self.vqa_data[index]
-        iuput_image = Image.open(osp.join(self.vqa_image_root, current_data['id']+'.jpg')).convert('RGB')
+        input_image = Image.open(osp.join(self.vqa_image_root, current_data['id']+'.jpg')).convert('RGB')
         # 随机选择resize还是缩放
         if random.random() > 0.5:
-            iuput_image = iuput_image.resize((self.image_size, self.image_size))
+            input_image = input_image.resize((self.image_size, self.image_size))
         else:
-            iuput_image = resize_and_pad_image(iuput_image, self.image_size, 'RGB')
+            input_image = resize_and_pad_image(input_image, self.image_size, 'RGB')
 
         janus_conversations = []
         for conv in current_data['conversations']:
@@ -244,7 +251,7 @@ class TrainVQADataset(Dataset):
         # print('janus_conversations', janus_conversations)
 
         prepare_inputs = self.processor(
-            conversations=janus_conversations, images=[iuput_image], prepare_vqa_data=True, padding_seg_inputs=False,
+            conversations=janus_conversations, images=[input_image], prepare_vqa_data=True, padding_seg_inputs=False,
         )
 
         return prepare_inputs
