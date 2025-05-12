@@ -140,7 +140,7 @@ def main(args):
         seed=args.global_seed
     )
     val_data_num = val_dataset.__len__()
-    val_batch_size = int(args.batch_size) * 2
+    val_batch_size = int(args.batch_size)
     val_data_num_each_gpu = int(val_data_num // world_size)
     val_batch_num = int(val_data_num_each_gpu // val_batch_size)
     val_loader = DataLoader(
@@ -378,7 +378,7 @@ def main(args):
                         # avg_loss = avg_loss.item() / world_size
                         # avg_loss = 0
         
-                        avg_vq_loss = torch.tensor(running_vq_loss / log_steps, device=device)
+                        avg_vq_loss = torch.tensor(running_vq_loss / log_steps, device=device) if log_steps > 0 else torch.tensor(0, device=device)
                         dist.all_reduce(avg_vq_loss, op=dist.ReduceOp.SUM)
                         avg_vq_loss = avg_vq_loss.item() / world_size
 
@@ -386,7 +386,10 @@ def main(args):
                         dist.all_reduce(avg_lm_loss, op=dist.ReduceOp.SUM)
                         avg_lm_loss = avg_lm_loss.item() / world_size
 
-                        avg_token_acc = torch.tensor(running_token_correct_num / processor.num_image_tokens / args.batch_size / log_steps, device=device)
+                        if processor.num_image_tokens == 0 or args.batch_size == 0 or log_steps == 0:
+                            avg_token_acc = torch.tensor(0, device=device)
+                        else:
+                            avg_token_acc = torch.tensor(running_token_correct_num / processor.num_image_tokens / args.batch_size / log_steps, device=device)
                         dist.all_reduce(avg_token_acc, op=dist.ReduceOp.SUM)
                         avg_token_acc = avg_token_acc.item() / world_size
 
@@ -440,15 +443,24 @@ def main(args):
                                 text = processor.tokenizer.decode(texts[i], skip_special_tokens=True).replace('\n', '').replace('$', '')[2:-1]
                                 visualize_images(input_image_np, re_gt_output_mask, stacked_image, re_gen_output_mask, stacked_gen_image, text, show_output_masks_dir, f'val_vis_{i}')
 
-                        avg_val_token_acc = torch.tensor(val_correct_token_num / val_data_num_each_gpu / processor.num_image_tokens, device=device)
+                        if processor.num_image_tokens == 0 or val_data_num_each_gpu == 0:
+                            avg_val_token_acc = torch.tensor(0, device=device)
+                        else:
+                            avg_val_token_acc = torch.tensor(val_correct_token_num / val_data_num_each_gpu / processor.num_image_tokens, device=device)
                         dist.all_reduce(avg_val_token_acc, op=dist.ReduceOp.SUM)
                         avg_val_token_acc = avg_val_token_acc.item() / world_size
 
-                        avg_val_loss = torch.tensor(val_loss / val_batch_num, device=device)
+                        if val_batch_num == 0:
+                            avg_val_loss = torch.tensor(0, device=device)
+                        else:
+                            avg_val_loss = torch.tensor(val_loss / val_batch_num, device=device)
                         dist.all_reduce(avg_val_loss, op=dist.ReduceOp.SUM)
                         avg_val_loss = avg_val_loss.item() / world_size
 
-                        avg_val_iou = torch.tensor(iou / val_data_num_each_gpu, device=device)
+                        if val_data_num_each_gpu == 0:
+                            avg_val_iou = torch.tensor(0, device=device)
+                        else:
+                            avg_val_iou = torch.tensor(iou / val_data_num_each_gpu, device=device)
                         dist.all_reduce(avg_val_iou, op=dist.ReduceOp.SUM)
                         avg_val_iou = avg_val_iou.item() / world_size
 
