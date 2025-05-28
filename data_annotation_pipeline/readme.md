@@ -50,7 +50,7 @@ pip install -r data_annotation_pipeline/requirements.txt
 
 ## Download SA-1B Dataset
 
-We provide a script to download [SA-1B](https://ai.meta.com/datasets/segment-anything/) data from [OpenDataLab]([https://opendatalab.com](https://opendatalab.com/OpenDataLab/SA-1B)). You must register an account on OpenDataLab and obtain your Access Key (AK) / Secret Key (SK) first.
+We provide a script to download [SA-1B](https://ai.meta.com/datasets/segment-anything/) data from [OpenDataLab](https://opendatalab.com/OpenDataLab/SA-1B). You must register an account on OpenDataLab and obtain your Access Key (AK) / Secret Key (SK) first.
 
 ### 2.1 Login to OpenDataLab
 
