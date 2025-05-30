@@ -74,6 +74,11 @@ def crop_image(bbox: np.ndarray, iuput_image: Image.Image, output_mask_image: Im
         else:
             scale_h = int(image_height * target_size / mask_h)
 
+        if target_size >= scale_h:
+            iuput_image = iuput_image.resize((target_size, target_size))
+            output_mask_image = output_mask_image.resize((target_size, target_size))
+            return iuput_image, output_mask_image
+
         # Randomly narrow down the range
         random_scale_h = random.randint(target_size, scale_h)
         iuput_image = transforms.Resize(random_scale_h)(iuput_image)
@@ -83,6 +88,11 @@ def crop_image(bbox: np.ndarray, iuput_image: Image.Image, output_mask_image: Im
             scale_w = image_width
         else:
             scale_w = int(image_width * target_size / mask_w)
+
+        if target_size >= scale_w:
+            iuput_image = iuput_image.resize((target_size, target_size))
+            output_mask_image = output_mask_image.resize((target_size, target_size))
+            return iuput_image, output_mask_image
 
         # Randomly narrow down the range
         random_scale_w = random.randint(target_size, scale_w)
