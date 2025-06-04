@@ -2,6 +2,7 @@ torch==2.1.2
 torchvision==0.16.2
 transformers==4.51.0
 timm>=0.9.16
+huggingface_hub==0.30.1
 accelerate
 sentencepiece
 attrdict
@@ -19,6 +20,5 @@ matplotlib
 
 # for data annotation pipeline
 qwen_vl_utils==0.0.10
-huggingface_hub==0.30.1
 pycocotools
 openxlab
