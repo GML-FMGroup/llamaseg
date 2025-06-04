@@ -126,7 +126,7 @@ bash generate_labels.sh
 
 ```bash
 # Produce object detection boxes using GroundingDINO
-bash generate_box_data.sh
+bash generate_box_and_masks.sh
 ```
 
 ### 4.3 Filter GroundingDINO Results
