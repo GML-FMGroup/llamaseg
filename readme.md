@@ -20,10 +20,10 @@ This repository hosts the official implementation of **LlamaSeg**, an image segm
    ```
 
 3. Install PyTorch and Torchvision matching your CUDA version.
-   For example, using PyTorch 2.1.0 with CUDA 12.1:
+   For example, using PyTorch 2.1.2 with CUDA 12.1:
 
    ```bash
-   pip install torch==2.1.0+cu121 torchvision==0.16.0+cu121 -f https://download.pytorch.org/whl/torch_stable.html
+   pip install torch==2.1.2+cu121 torchvision==0.16.2+cu121 -f https://download.pytorch.org/whl/torch_stable.html
    ```
 
 4. Install other dependencies:
