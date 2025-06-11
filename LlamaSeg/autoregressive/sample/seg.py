@@ -103,13 +103,13 @@ if __name__ == "__main__":
     # CLIP model
     parser.add_argument("--image_patch_size", type=int, choices=[16], default=16, help="patch size for image input")
     parser.add_argument("--clip_model_name", type=str, default='SigLIP', choices=['SigLIP', 'CLIP'], help="name of the CLIP model")
-    parser.add_argument("--clip_model_path", type=str, default='/data/dengjiru/model/siglip2-large-patch16-256', help="path to the CLIP model")
+    parser.add_argument("--clip_model_path", type=str, default='google/siglip2-large-patch16-256', help="path to the CLIP or SigLIP model")
     parser.add_argument("--image_feature_dim", type=int, default=1024, help="feature dimension of image input")
     parser.add_argument("--text_feature_dim", type=int, default=1024, help="feature dimension of text input")
     parser.add_argument("--text_token_num", type=int, default=80, help="max token number of text input")
     # VQVAE model
     parser.add_argument("--vq_model", type=str, choices=list(VQ_models.keys()), default="VQ-16", help="name of the VQ model")
-    parser.add_argument("--vq_ckpt", type=str, default="/data/dengjiru/project/LMG_1215_vqencode/pretrained_models/vq_ds16_t2i.pt", help="ckpt path for vq model")
+    parser.add_argument("--vq_ckpt", type=str, default="./vq_ds16_t2i.pt", help="ckpt path for vq model")
     parser.add_argument("--codebook_size", type=int, default=16384, help="codebook size for vector quantization")
     parser.add_argument("--codebook_embed_dim", type=int, default=8, help="codebook dimension for vector quantization")
     parser.add_argument("--image_size", type=int, choices=[224, 256, 384], default=256, help="input image size")
