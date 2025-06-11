@@ -41,88 +41,66 @@ This repository hosts the official implementation of **LlamaSeg**, an image segm
 Download the following datasets: 
 - Semantic segmentation datasets: [ADE20K](http://data.csail.mit.edu/places/ADEchallenge/ADEChallengeData2016.zip), [COCO-Stuff](http://calvin.inf.ed.ac.uk/wp-content/uploads/data/cocostuffdataset/stuffthingmaps_trainval2017.zip)
 - Referring segmentation datasets: [refCOCO](https://web.archive.org/web/20220413011718/https://bvisionweb1.cs.unc.edu/licheng/referit/data/refcoco.zip), [refCOCO+](https://web.archive.org/web/20220413011656/https://bvisionweb1.cs.unc.edu/licheng/referit/data/refcoco+.zip), [refCOCOg](https://web.archive.org/web/20220413012904/https://bvisionweb1.cs.unc.edu/licheng/referit/data/refcocog.zip), [refCLEF](https://web.archive.org/web/20220413011817/https://bvisionweb1.cs.unc.edu/licheng/referit/data/refclef.zip)
-- Open-vocabulary semantic segmentation datasets: [PC459/PC59](https://cs.stanford.edu/~roozbeh/pascal-context/#download), [PAS20](http://host.robots.ox.ac.uk/pascal/VOC/voc2012/#data)
 
 
 Organize them as below:
 
 ```text
 Dataset
-├── Exist_dataset
-│   ├── ade20k
-│   │   ├── annotations
-│   │   └── images
-│   ├── coco
-│   │   └── train2017
-│   │       ├── 000000000009.jpg
-│   │       └── ...
-│   ├── cocostuff
-│   │   └── train2017
-│   │       ├── 000000000009.png
-│   │       └── ...
-│   ├── refer_seg
-│   │   ├── images
-│   │   │   ├── saiapr_tc-12
-│   │   │   └── mscoco
-│   │   │       └── images
-│   │   │           └── train2014
-│   │   ├── refclef
-│   │   ├── refcoco
-│   │   ├── refcoco+
-│   │   └── refcocog
-│   └── VOCdevkit
-│       ├── VOC2010
-│       └── VOC2012
+└── Exist_dataset
+    ├── ade20k
+    │   ├── annotations
+    │   └── images
+    ├── coco
+    │   └── train2017
+    │       ├── 000000000009.jpg
+    │       └── ...
+    ├── cocostuff
+    │   └── train2017
+    │       ├── 000000000009.png
+    │       └── ...
+    └── refer_seg
+        ├── images
+        │   ├── saiapr_tc-12
+        │   └── mscoco
+        │       └── images
+        │           └── train2014
+        ├── refclef
+        ├── refcoco
+        ├── refcoco+
+        └── refcocog
 ```
 
 > **Note:** Before running any scripts, update all path variables in the scripts to point to these directories.
 
-### 2.2 Extract Train & Eval Data
+### 2.2 Extract Train Data
 
 Run data extraction scripts:
 
 ```bash
-bash utils/extract_data.sh
-bash utils/extract_ov_data.sh
+bash utils/extract_exist_data.sh
 ```
 
 After extraction, the directory should look like:
 
 ```text
 Dataset
-├── Train_data
-│   ├── jsonl
-│   │   ├── ade20k.jsonl
-│   │   └── ...
-│   ├── original_image
-│   │   └── refclef
-│   │       ├── 25.jpg
-│   │       └── ...
-│   └── original_mask
-│       ├── ade20k
-│       ├── cocostuff
-│       ├── refcoco
-│       ├── refcoco+
-│       ├── refcocog
-│       └── refclef
-└── Eval_data
+└── Train_data
     ├── jsonl
     │   ├── ade20k.jsonl
-    │   ├── cocostuff.jsonl
-    │   ├── refcoco.jsonl
-    │   ├── refcoco+.jsonl
-    │   ├── refcocog.jsonl
-    │   ├── pc459.jsonl
-    │   ├── pc59.jsonl
-    │   └── pas20.jsonl
+    │   └── ...
+    ├── original_image
+    │   └── refclef
+    │       ├── 25.jpg
+    │       └── ...
     └── original_mask
         ├── ade20k
         ├── cocostuff
         ├── refcoco
         ├── refcoco+
         ├── refcocog
-        ├── pc459
-        └── pas20
+        └── refclef
+
 ```
 
 ### 2.3 SA-1B Dataset Preparation
@@ -150,24 +128,24 @@ Final layout:
 
 ```text
 Dataset
-├── Train_data
-│   ├── jsonl
-│   │   ├── ade20k.jsonl
-│   │   ├── ...
-│   │   ├── sa_000000.jsonl
-│   │   ├── sa_000001.jsonl
-│   │   └── ...
-│   ├── original_image
-│   │   ├── refclef
-│   │   └── sa
-│   │       ├── sa_5265.jpg
-│   │       └── ...
-│   └── original_mask
-│       ├── ade20k
-│       ├── ...
-│       └── sa
-│           ├── sa_5265_sea.png
-│           └── ...
+└── Train_data
+    ├── jsonl
+    │   ├── ade20k.jsonl
+    │   ├── ...
+    │   ├── sa_000000.jsonl
+    │   ├── sa_000001.jsonl
+    │   └── ...
+    ├── original_image
+    │   ├── refclef
+    │   └── sa
+    │       ├── sa_5265.jpg
+    │       └── ...
+    └── original_mask
+        ├── ade20k
+        ├── ...
+        └── sa
+            ├── sa_5265_sea.png
+            └── ...
 ```
 
 ---
@@ -230,20 +208,20 @@ Dataset
 
 ---
 
-## 5. Evaluation
+## 5. Inference
 
 ### 5.1 LlamaSeg
 
 ```bash
 cd LlamaSeg
-bash eval/eval.sh
+bash seg.sh
 ```
 
 ### 5.2 JanusSeg
 
 ```bash
 cd JanusSeg
-bash eval/eval.sh
+bash seg.sh
 ```
 
 ---
