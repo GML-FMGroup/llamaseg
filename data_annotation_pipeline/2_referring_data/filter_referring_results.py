@@ -48,7 +48,7 @@ def main(args):
             for original_ann in data['annotations']:
                 for filtered_ann in filtered_annotations:
                     if original_ann['unique_id'] == filtered_ann['unique_id'] and original_ann['ref_desc'] != filtered_ann['ref_desc']:
-                        original_ann = filtered_ann
+                        original_ann.update(filtered_ann)
             
             output_json_path = os.path.join(referring_data_json_path, json_file)
             with open(output_json_path, 'w', encoding='utf-8') as file:
@@ -58,11 +58,10 @@ def main(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--data_root_path", type=str, required=True)
-    parser.add_argument("--sa_start_num", type=str, default=0)
-    parser.add_argument("--sa_end_num", type=str, default=20)
+    parser.add_argument("--sa_start_num", type=int, default=0)
+    parser.add_argument("--sa_end_num", type=int, default=20)
     args = parser.parse_args()
     main(args)
-
 
 
 

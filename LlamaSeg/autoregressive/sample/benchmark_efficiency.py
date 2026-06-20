@@ -65,7 +65,7 @@ def load_records(args):
 
 def load_llama_model(args, device, precision, code_len):
     llama_model = Llama_models[args.llama_model](
-        model_type=args.llama_model,
+        model_type=args.llama_type,
         vocab_size=args.codebook_size,
         text_token_num=args.text_token_num,
         text_feature_dim=args.text_feature_dim,
@@ -277,6 +277,7 @@ if __name__ == "__main__":
     parser.add_argument("--codebook_embed_dim", type=int, default=8)
 
     parser.add_argument("--llama_model", type=str, choices=list(Llama_models.keys()), default="Llama_B")
+    parser.add_argument("--llama_type", type=str, choices=["pretrain", "sft"], default="sft")
     parser.add_argument("--llama_ckpt", type=str, required=True)
 
     parser.add_argument("--seed", type=int, default=0)

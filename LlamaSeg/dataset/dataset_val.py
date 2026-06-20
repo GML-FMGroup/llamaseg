@@ -7,7 +7,7 @@ from torch.utils.data import Dataset
 from PIL import Image 
 import random
 import torchvision.transforms as transforms
-from dataset.dataset_utils import clean_text, resize_and_pad_image
+from dataset.dataset_utils import clean_text, resize_and_pad_image, val_original_image_path
 
 
 class Val_Dataset(Dataset):

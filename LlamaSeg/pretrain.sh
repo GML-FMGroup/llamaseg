@@ -1,6 +1,7 @@
 #!/bin/bash
 
-cd LlamaSeg
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
 
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 torchrun \
 --nnodes=1 --nproc_per_node=8 --node_rank=0 \
@@ -22,7 +23,7 @@ autoregressive/train/train.py \
     --epochs 4 \
     --lr 2e-4 \
     --weight_decay 5e-2 \
-    --log_every 200 \
+    --log_every 200
 
 
     # CLIP

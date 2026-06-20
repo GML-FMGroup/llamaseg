@@ -12,9 +12,9 @@ peft
 numpy
 opencv-python
 opencv-python-headless
-logging
 scipy
 matplotlib
+pillow
 
 
 # for data annotation pipeline

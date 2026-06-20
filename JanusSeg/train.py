@@ -320,7 +320,7 @@ def main(args):
                         running_token_correct_num = 0
                 # torch.cuda.empty_cache()
 
-                if train_steps % args.ckpt_every_step == 0:
+                if args.ckpt_every_step > 0 and train_steps % args.ckpt_every_step == 0:
                     if rank == 0:
                         save_dir = f"{checkpoint_dir}/epoch_{epoch}_step_{train_steps}"
                         os.makedirs(save_dir, exist_ok=True)
@@ -338,7 +338,7 @@ def main(args):
             except StopIteration:
                 break
 
-        if epoch % args.ckpt_every_epoch == 0:
+        if args.ckpt_every_epoch > 0 and epoch % args.ckpt_every_epoch == 0:
             if rank == 0:
                 save_dir = f"{checkpoint_dir}/epoch_{epoch}_step_{train_steps}_end"
                 os.makedirs(save_dir, exist_ok=True)
@@ -362,7 +362,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Multi-modal fine-tuning training script")
     # data
     parser.add_argument("--data_path", type=str, required=True, help="Path to the training data directory")
-    parser.add_argument("--selected_dataset", type=str, default="refcoco|refcoco+|refcocog", help="Selected datasets for training, separated by "|". Available options: refcoco, refcoco+, refcocog, flickr30k, vg, gqa, vqa")
+    parser.add_argument("--selected_dataset", type=str, default="refcoco|refcoco+|refcocog", help="Selected datasets for training, separated by '|'. Available options include ade20k, cocostuff, refcoco, refcoco+, refcocog, refclef, and sa.")
     parser.add_argument("--vqa_data_path", type=str, default="", help="Path to the VQA training data directory, if empty, no VQA data will be used")
     # model and LoRA
     parser.add_argument("--model_type", type=str, choices=['pretrain', 'sft'], default="pretrain", help="Model type, 'pretrain' for pre-training, 'sft' for fine-tuning")
@@ -383,7 +383,7 @@ if __name__ == "__main__":
     parser.add_argument("--max_grad_norm", default=1.0, type=float, help="Max gradient norm.")
     parser.add_argument("--epochs", type=int, default=4, help="Maximum number of training epochs")
     parser.add_argument("--lr", type=float, default=2e-4, help="Learning rate")
-    parser.add_argument("--lr_scheduler", default="", choices=["cosine", ""], type=str, help="Learning rate scheduler type, default is "" (no scheduler), "cosine" for cosine decay")
+    parser.add_argument("--lr_scheduler", default="", choices=["cosine", ""], type=str, help="Learning rate scheduler type. Use an empty string for no scheduler, or 'cosine' for cosine decay.")
     parser.add_argument("--global_seed", type=int, default=42, help="Random seed for reproducibility")
     parser.add_argument("--precision", type=str, default="bf16", choices=["fp32", "fp16", "bf16"], help="Precision to use for training")
     parser.add_argument("--ckpt_every_epoch", type=int, default=1, help="Save checkpoint every X epochs, 0 means not save every epoch")
@@ -395,7 +395,5 @@ if __name__ == "__main__":
     parser.add_argument("--train_log", type=str, default="", help="Training notes, will be written to the log file")
     args = parser.parse_args()
     main(args)
-
-
 
 

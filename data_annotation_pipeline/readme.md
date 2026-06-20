@@ -1,94 +1,42 @@
 # Data Annotation Pipeline
 
-This README describes the steps to run the data annotation pipeline for our segmentation project. Follow each section in order to install dependencies, download required data and models, and generate annotation outputs.
+This folder contains the scripts used to build SA-1B based label, referring-expression, and reasoning segmentation annotations for LlamaSeg.
 
----
+Run commands from the repository root unless a script says otherwise. All shell scripts contain placeholder paths and should be edited before use.
 
-## Table of Contents
-
-1. [Prerequisites](#prerequisites)  
-2. [Installation](#installation)  
-3. [Download SA-1B Dataset](#download-sa-1b-dataset)  
-   1. [Login to OpenDataLab](#login-to-opendatalab)  
-   2. [Configure and Download](#configure-and-download)  
-   3. [Unpack Images](#unpack-images)  
-4. [Download Qwen2-VL Model](#download-qwen2-vl-model)  
-5. [Label Data Generation](#label-data-generation)  
-   1. [Generate Captions / Labels](#generate-captions--labels)  
-   2. [Generate Box Data (GroundingDINO)](#generate-box-data-groundingdino)  
-   3. [Filter GroundingDINO Results](#filter-groundingdino-results)  
-6. [Referring Segmentation Data Generation](#referring-segmentation-data-generation)  
-   1. [Generate Referring Descriptions](#generate-referring-descriptions)  
-   2. [Filter Referring Results](#filter-referring-results)  
-7. [Reasoning Segmentation Data Generation](#reasoning-segmentation-data-generation)  
-   1. [Generate Reasoning Descriptions](#generate-reasoning-descriptions)  
-
----
-
-## Prerequisites
-
-- **OS:** Linux (tested on Ubuntu 20.04+)  
-- **Python:** ≥ 3.10  
-- **Tools:**  
-  - `bash`  
-  - `pip`  
-  - `huggingface-cli`  
-
----
-
-## Installation
+## Requirements
 
 ```bash
-# Navigate into project root
-cd LlamaSeg/
-
-# Install Python dependencies for the data annotation pipeline
 pip install -r data_annotation_pipeline/requirements.txt
-````
-
----
-
-## Download SA-1B Dataset
-
-We provide a script to download [SA-1B](https://ai.meta.com/datasets/segment-anything/) data from [OpenDataLab](https://opendatalab.com/OpenDataLab/SA-1B). You must register an account on OpenDataLab and obtain your Access Key (AK) / Secret Key (SK) first.
-
-### 2.1 Login to OpenDataLab
-
-```bash
-# Authenticate with your AK/SK
-openxlab login
-# You will be prompted to enter your Access Key and Secret Key.
 ```
 
-### 2.2 Configure and Download
+You also need:
 
-1. Open and edit the download script:
+- A logged-in OpenDataLab account if downloading SA-1B with `openxlab`.
+- A local Qwen2-VL checkpoint, such as `Qwen/Qwen2-VL-72B-Instruct-GPTQ-Int4`.
+- GroundingDINO installed with its config and weights available to `1_label_data/generate_box_by_groundingdino.py`.
 
-   ```bash
-   # Change directory
-   cd data_annotation_pipeline/1_label_data/
+## 1. Download and Unpack SA-1B
 
-   # Open in your favorite editor
-   vi download_from_opendatalab.sh
-   ```
+Edit `1_label_data/download_from_opendatalab.sh`:
 
-2. Modify the following variables in `download_from_opendatalab.sh`:
+- `SAVE_PATH`
+- `SA_START_NUMBER`
+- `SA_END_NUMBER`
 
-   * `SAVE_PATH`: where to store the downloaded `.tar` files
-   * `SA_START_NUMBER` / `SA_END_NUMBER`: the numeric range of SA-1B archive files
+Then run:
 
-3. Run the download:
+```bash
+cd data_annotation_pipeline/1_label_data
+bash download_from_opendatalab.sh
+```
 
-   ```bash
-   bash download_from_opendatalab.sh
-   ```
+Edit `1_label_data/untar_images.sh`:
 
-### 2.3 Unpack Images
-
-Edit `untar_images.sh` to set:
-
-* `TAR_PATH`: directory containing the `.tar` files
-* `IMAGE_ROOT_PATH`: directory where images should be extracted
+- `TAR_PATH`
+- `IMAGE_ROOT_PATH`
+- `SA_START_NUMBER`
+- `SA_END_NUMBER`
 
 Then run:
 
@@ -96,73 +44,104 @@ Then run:
 bash untar_images.sh
 ```
 
----
+## 2. Generate Labels, Boxes, and Masks
 
-## Download Qwen2-VL Model
+Edit `1_label_data/generate_labels.sh`:
 
-We use the **[Qwen2-VL-72B-Instruct-GPTQ-Int4](https://huggingface.co/Qwen/Qwen2-VL-72B-Instruct-GPTQ-Int4)** model by default. Using a smaller model may reduce caption quality.
+- `IMAGE_ROOT_PATH`
+- `QWEN_MODEL_PATH`
+- `SA_START_NUMBER`
+- `SA_END_NUMBER`
 
-```bash
-huggingface-cli download \
-  --resume-download \
-  Qwen/Qwen2-VL-72B-Instruct-GPTQ-Int4 \
-  --local-dir /path/to/model_save_dir
-```
-
----
-
-## Label Data Generation
-
-*All scripts below assume you have set the correct configurations and paths inside each `.sh` script.*
-
-### 4.1 Generate Labels
+Then run:
 
 ```bash
-# Generate text captions for each image
 bash generate_labels.sh
 ```
 
-### 4.2 Generate Box Data ([GroundingDINO](https://github.com/IDEA-Research/GroundingDINO))
+Edit `1_label_data/generate_box_and_masks.sh` for your Conda environment, SA folder range, GroundingDINO config, and weight paths. Then run:
 
 ```bash
-# Produce object detection boxes using GroundingDINO
 bash generate_box_and_masks.sh
 ```
 
-### 4.3 Filter GroundingDINO Results
+Edit `1_label_data/filter_groundingdino_results.sh`:
+
+- `--data_root_path`
+- `--image_root_path`
+- `--train_images_save_path`
+- `--sa_start_num`
+- `--sa_end_num`
+
+Then run:
 
 ```bash
-# Filter and clean up the raw detection outputs
 bash filter_groundingdino_results.sh
 ```
 
----
+## 3. Generate Referring Data
 
-## Referring Segmentation Data Generation
+Edit `2_referring_data/generate_referring_data.sh`:
 
-### 5.1 Generate Referring Descriptions
+- `--data_root_path`
+- `--image_root_path`
+- `--model_path`
+- `--sa_start_num`
+- `--sa_end_num`
+
+Then run:
 
 ```bash
-# Create referring-expression annotations
+cd ../2_referring_data
 bash generate_referring_data.sh
-```
-
-### 5.2 Filter Referring Results
-
-```bash
-# Clean up referring segmentation outputs
 bash filter_referring_results.sh
 ```
 
----
+The referring stage writes:
 
-## Reasoning Segmentation Data Generation
+```text
+sa_xxxxxx/
+|-- preliminary_ref_result/
+`-- referring_data/
+```
 
-### 6.1 Generate Reasoning Descriptions
+## 4. Generate Reasoning Data
+
+The reasoning stage uses `instance_dict.json` generated by the referring stage.
+
+Edit `3_reasoning_data/generate_reasoning_data.sh`:
+
+- `--data_root_path`
+- `--image_root_path`
+- `--model_path`
+- `--sa_start_num`
+- `--sa_end_num`
+
+Then run:
 
 ```bash
-# Produce reasoning-based segmentation annotations
+cd ../3_reasoning_data
 bash generate_reasoning_data.sh
 ```
 
----
+The reasoning stage writes:
+
+```text
+sa_xxxxxx/
+`-- reasoning_data/
+```
+
+## 5. Organize Final Training Data
+
+After annotation generation, return to the repository root and organize the generated SA-1B annotations:
+
+```bash
+cd ../../utils
+bash organize_sa1b_data.sh
+```
+
+Edit `utils/organize_sa1b_data.sh` before running so that:
+
+- `--annotated_data_path` points to the annotation root containing `sa_xxxxxx` folders.
+- `--train_data_save_path` points to the final training data directory.
+- `--sa_start_num` and `--sa_end_num` match the processed SA range.

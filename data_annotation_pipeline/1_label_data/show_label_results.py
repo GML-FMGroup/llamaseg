@@ -14,7 +14,7 @@ def random_color():
 
 
 def main(args):
-    os.makedirs(args.output_folder, exist_ok=True)
+    os.makedirs(args.output_path, exist_ok=True)
     count = 0
     threshold = 0.5
     all_json_file = os.listdir(args.label_json_save_path)
@@ -71,7 +71,7 @@ def main(args):
                 cv2.putText(new_image, text, (text_x, text_y), font, font_scale, mask_color, font_thickness, cv2.LINE_AA)
             
             if have_mask:
-                cv2.imwrite(f'{args.output_folder}/{image_name}', new_image)
+                cv2.imwrite(os.path.join(args.output_path, image_name), new_image)
                 print(image_name)
             
             if count > 100:

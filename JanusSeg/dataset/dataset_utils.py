@@ -125,7 +125,7 @@ def crop_image(bbox: np.ndarray, iuput_image: Image.Image, output_mask_image: Im
     return crop_iuput_image, crop_output_mask_image
 
 
-def clean_text(text: str):
+def clean_text(text: str, dataset: str = None):
     text = text.replace("the the ", "the ")
     text = text.replace("the this", "the")
     text = text.replace("the is", "the")
@@ -224,7 +224,7 @@ def visualize_images(original_image: np.ndarray, original_mask: np.ndarray, stac
     plt.close(fig)
 
 
-def denormalize(tensor: torch.Tensor, mean: List = [0.5, 0.5, 0.5], std: List = =[0.5, 0.5, 0.5]):
+def denormalize(tensor: torch.Tensor, mean: List = [0.5, 0.5, 0.5], std: List = [0.5, 0.5, 0.5]):
     denorm = tensor.clone()
     if type(mean) == list:
         if len(denorm.shape) == 3:

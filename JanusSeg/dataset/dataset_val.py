@@ -7,7 +7,7 @@ import torch
 from torch.utils.data import Dataset
 from PIL import Image
 import torchvision.transforms as transforms
-from dataset.dataset_utils import clean_text, resize_and_pad_image
+from dataset.dataset_utils import clean_text, resize_and_pad_image, val_original_image_path
 from model.seg_processor import SegProcessor
 
 class ValSegmentDataset(Dataset):

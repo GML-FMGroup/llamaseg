@@ -1,6 +1,7 @@
 #!/bin/bash
 
-# cd JanusSeg
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
 
 python seg.py \
     --base_model_path /nfsdata2/djr/model/Janus-Pro-1B \

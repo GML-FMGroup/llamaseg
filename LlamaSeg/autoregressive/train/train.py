@@ -220,7 +220,7 @@ def main(args):
                     logger.info(f"Saved checkpoint to {checkpoint_path}")
                 dist.barrier()
 
-        if epoch % args.ckpt_every_epoch == 0:
+        if args.ckpt_every_epoch > 0 and epoch % args.ckpt_every_epoch == 0:
             if rank == 0:
                 model_weight = llama_model.module.state_dict()
                 checkpoint = {

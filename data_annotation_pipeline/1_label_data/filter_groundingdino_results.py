@@ -2,6 +2,7 @@ import os
 import json
 import shutil
 from pathlib import Path
+from collections import defaultdict
 from tqdm import tqdm
 import numpy as np
 from pycocotools import mask as maskUtils
@@ -179,7 +180,7 @@ def filter_annotations(annotations):
     return final_annotations
 
 
-def process_json_files(json_dir, img_base_dir, output_json_dir, args.train_images_save_path=None):
+def process_json_files(json_dir, img_base_dir, output_json_dir, train_images_save_path=None):
     if not os.path.exists(output_json_dir):
         os.makedirs(output_json_dir)
     
@@ -207,8 +208,9 @@ def process_json_files(json_dir, img_base_dir, output_json_dir, args.train_image
                 json.dump(data, f, ensure_ascii=False, indent=4)
             
             img_path = os.path.join(img_base_dir, image_name)
-            if os.path.isfile(img_path):
-                target_img_path = os.path.join(args.train_images_save_path, image_name)
+            if os.path.isfile(img_path) and train_images_save_path is not None:
+                os.makedirs(train_images_save_path, exist_ok=True)
+                target_img_path = os.path.join(train_images_save_path, image_name)
                 if not os.path.exists(target_img_path):
                     shutil.copy(img_path, target_img_path)
 
@@ -216,7 +218,7 @@ def process_json_files(json_dir, img_base_dir, output_json_dir, args.train_image
 
 
 def main(args):
-    sa_folders = sorted([f for f in os.listdir(args.data_root_path) if f.startswith('sa_00') and len(f) == 9 and int(f[3:]) >= start_num and int(f[3:]) <= end_num])
+    sa_folders = sorted([f for f in os.listdir(args.data_root_path) if f.startswith('sa_00') and len(f) == 9 and int(f[3:]) >= args.sa_start_num and int(f[3:]) <= args.sa_end_num])
 
     for sa_folder in tqdm(sa_folders, desc=f"Processing {args.sa_start_num} - {args.sa_end_num} folders"):
         sa_folder_path = os.path.join(args.data_root_path, sa_folder)
@@ -233,8 +235,8 @@ if __name__ == "__main__":
     parser.add_argument("--data_root_path", type=str, required=True)
     parser.add_argument("--image_root_path", type=str, required=True)
     parser.add_argument("--train_images_save_path", type=str, required=True)
-    parser.add_argument("--sa_start_num", type=str, required=True)
-    parser.add_argument("--sa_end_num", type=str, required=True)
-    parser.add_argument("--model_path", type=str, required=True)
+    parser.add_argument("--sa_start_num", type=int, required=True)
+    parser.add_argument("--sa_end_num", type=int, required=True)
+    parser.add_argument("--model_path", type=str, default=None, help="Unused; kept for backward-compatible shell scripts.")
     args = parser.parse_args()
     main(args)

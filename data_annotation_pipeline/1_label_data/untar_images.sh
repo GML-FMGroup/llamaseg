@@ -7,7 +7,7 @@ SA_START_NUMBER=0
 SA_END_NUMBER=20
 # -------------------------------need to moidify-----------------------------
 
-mkdir $TARGET_PATH
+mkdir -p "$IMAGE_ROOT_PATH"
 cd "$TAR_PATH"
 
 for ((i=SA_START_NUMBER; i<=SA_END_NUMBER; i++)); do
@@ -16,7 +16,7 @@ for ((i=SA_START_NUMBER; i<=SA_END_NUMBER; i++)); do
     if [ -f "$file" ]; then
         echo "Decompressed $file"
         if [ ! -d "$TAR_PATH/../sa_$num" ]; then
-            mkdir "$IMAGE_ROOT_PATH/sa_$num"
+            mkdir -p "$IMAGE_ROOT_PATH/sa_$num"
         fi
         tar -xf "$file" -C "$IMAGE_ROOT_PATH/sa_$num"
     else

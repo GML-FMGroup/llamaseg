@@ -43,7 +43,7 @@ class Train_Dataset(Dataset):
                             "mask_bbox": data["mask_bbox"],
                             "dataset": current_dataset
                         }
-                    elif current_dataset in ["sa"]:
+                    if current_dataset in ["sa"]:
                         data_dict["category"] = data["category"]
                         data_dict["white_pixel_rate"] = data["white_pixel_rate"]
                         data_dict["sa_dir_num"] = sa_dir_num
@@ -56,7 +56,7 @@ class Train_Dataset(Dataset):
         self.train_original_image_path = train_original_image_path
         self.output_mask_image_path = osp.join(args.data_path, f"original_mask")
         self.image_size = args.image_size
-        self.gpt_type = args.gpt_type
+        self.gpt_type = args.llama_type
 
         self.basic_transform = transforms.Compose([
             transforms.ToTensor(),

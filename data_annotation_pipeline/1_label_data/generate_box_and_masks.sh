@@ -10,6 +10,7 @@ for i in {250..251}; do
 done
 
 #need to modify the data_number
+mkdir -p result_txt
 
 for number in "${numbers[@]}"; do
   nohup bash -c "python generate_box_by_groundingdino.py --data_number=sa_000$number && python generate_mask.py --data_number=sa_000$number" > result_txt/$number.txt &

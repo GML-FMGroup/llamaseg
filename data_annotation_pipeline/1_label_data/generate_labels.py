@@ -4,13 +4,11 @@ from PIL import Image, ImageFile
 ImageFile.LOAD_TRUNCATED_IMAGES = True
 from tqdm import tqdm
 import os
-import random
 import re
-import json
 import argparse
 
 
-def runQwen(image_path, text):
+def runQwen(model, processor, image_path, text):
     messages = [
         {
             "role": "user",
@@ -47,7 +45,7 @@ def runQwen(image_path, text):
     return output_text[0]
 
 
-def runtext(word):
+def runtext(model, processor, word):
     text = f""""Given a word "{word}", if it is not a noun or a term describing a country, human culture, religion, race, name, or trademark, return False. Otherwise, return True."""
     
     messages = [
@@ -83,10 +81,13 @@ def runtext(word):
 
 
 def main(args):
+    os.makedirs(os.path.dirname(args.label_save_path) or ".", exist_ok=True)
+    os.makedirs(args.preview_save_path, exist_ok=True)
+
     with open(args.label_save_path, 'w') as f:
         pass
 
-    image_path = [file for file in os.listpath(args.image_root_path) if file.lower().endswith('.jpg')]
+    image_names = [file for file in os.listdir(args.image_root_path) if file.lower().endswith('.jpg')]
 
     processor = AutoProcessor.from_pretrained(args.model_path)
     model = Qwen2VLForConditionalGeneration.from_pretrained(
@@ -95,23 +96,16 @@ def main(args):
 
     text = """Identify up to ten distinct prominent objects in the image on their shape and appearance prioritized by prominence. Output these nouns in singular form using the format: word.word.word... Avoid repetition, extra punctuation, or newlines."""
 
-    for image_p in tqdm(image_path):
+    for image_p in tqdm(image_names):
         file_name = image_p
-        image_file = os.path.join(image_path, image_p)
-        json_path = os.path.join(image_path, file_name.replace("jpg", "json"))
-        
-        if not os.path.exists(json_path):
-            continue
-        with open(json_path, 'r') as f:
-            data = json.load(f)
-        annotations = data.get("annotations", [])
+        image_file = os.path.join(args.image_root_path, image_p)
 
         image = Image.open(image_file)
         image.thumbnail((512,512))
-        image.save(f"./txt_results/{args.sa_number}.jpg")
-        image_path = f"./txt_results/{args.sa_number}.jpg"
+        preview_path = os.path.join(args.preview_save_path, f"{args.sa_number}_{file_name}")
+        image.save(preview_path)
 
-        output_text = runQwen(image_path, text)
+        output_text = runQwen(model, processor, preview_path, text)
         output_text = output_text.replace(",", ".")
         output_text = output_text.replace("\\n", ".")
 
@@ -132,5 +126,6 @@ if __name__ == "__main__":
     parser.add_argument("--label_save_path", type=str, required=True)
     parser.add_argument("--sa_number", type=str, required=True)
     parser.add_argument("--model_path", type=str, required=True)
+    parser.add_argument("--preview_save_path", type=str, default="./txt_results")
     args = parser.parse_args()
     main(args)

@@ -43,7 +43,7 @@ def main(args):
     code_len = latent_size ** 2
     # assert code_len == args.image_token_num
     llama_model = Llama_models[args.llama_model](
-        model_type=args.llama_model,
+        model_type=args.llama_type,
         vocab_size=args.codebook_size,
 
         text_token_num=args.text_token_num,
@@ -124,6 +124,7 @@ if __name__ == "__main__":
     # Llama model
     # parser.add_argument("--vocab_size", type=int, default=16384, help="vocabulary size of visual tokenizer")
     parser.add_argument("--llama_model", type=str, choices=list(Llama_models.keys()), default="Llama_B", help="name of the Llama model")
+    parser.add_argument("--llama_type", type=str, choices=["pretrain", "sft"], default="sft", help="type of the Llama model checkpoint")
     parser.add_argument("--llama_ckpt", type=str, required=True, help="ckpt path for llama model")
     # other
     parser.add_argument("--seed", type=int, default=0, help="random seed for reproducibility")

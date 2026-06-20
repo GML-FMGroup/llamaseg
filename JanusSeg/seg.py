@@ -69,7 +69,9 @@ def main(args):
     merged_model = model.to(precision).to(device)
     merged_model.eval()
 
-    img = Image.open(img_path).convert('RGB')
+    os.makedirs(args.output_dir, exist_ok=True)
+
+    img = Image.open(args.image_path).convert('RGB')
     img = img.resize((384, 384))
     img.save(f"{args.output_dir}/inference_input_image.jpg")
 
@@ -95,7 +97,6 @@ def main(args):
     )
 
     save_path = os.path.join(args.output_dir, "output_mask.jpg")
-    os.makedirs(args.output_dir, exist_ok=True)
     output_mask.save(save_path)
 
 

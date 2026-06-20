@@ -107,6 +107,7 @@ def find_max_iou(box1, GT_json_path,Iou_ther=0.9):
         data = json.load(f)  # Parse
     # 提取 annotations 数据
     annotations = data.get("annotations", [])
+    result_dict = {}
 
     # 将 box 作为键，mask 作为值
     result_dict = {}

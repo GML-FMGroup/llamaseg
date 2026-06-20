@@ -125,7 +125,7 @@ def crop_image(bbox: np.ndarray, iuput_image: Image.Image, output_mask_image: Im
     return crop_iuput_image, crop_output_mask_image
 
 
-def clean_text(text: str):
+def clean_text(text: str, dataset: str = None):
     text = text.replace("the the ", "the ")
     text = text.replace("the this", "the")
     text = text.replace("the is", "the")

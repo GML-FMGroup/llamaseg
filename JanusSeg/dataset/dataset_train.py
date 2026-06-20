@@ -45,7 +45,7 @@ class TrainSegmentDataset(Dataset):
                             "mask_bbox": data["mask_bbox"],
                             "dataset": current_dataset
                         }
-                    elif current_dataset in ["sa"]:
+                    if current_dataset in ["sa"]:
                         data_dict["category"] = data["category"]
                         data_dict["white_pixel_rate"] = data["white_pixel_rate"]
                         data_dict["sa_dir_num"] = sa_dir_num
@@ -125,9 +125,9 @@ class TrainSegmentDataset(Dataset):
                 crop_iuput_image = self.random_color_transform(crop_iuput_image)
 
         output_mask_image_tensor = self.basic_transform(crop_output_mask_image)
-        # binary_gt_mask = self.to_tensor(crop_output_mask_image.convert('L')).squeeze(0).float()
-        # binary_gt_mask[binary_gt_mask <= 0.5] = 0
-        # binary_gt_mask[binary_gt_mask > 0.5] = 1
+        binary_gt_mask = self.to_tensor(crop_output_mask_image.convert('L')).squeeze(0).float()
+        binary_gt_mask[binary_gt_mask <= 0.5] = 0
+        binary_gt_mask[binary_gt_mask > 0.5] = 1
 
         # process text feature
         text = random.choice(self.text_prompts).replace("{object_name}", current_data["object_name"])

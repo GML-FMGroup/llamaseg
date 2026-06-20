@@ -61,7 +61,8 @@ def extract_data(annotated_data_path, train_data_save_path, subdir):
                         if ann["ref_desc"]:
                             ref_desc = ann["ref_desc"].replace("/", "").replace(".", "")
                             mask_name = ref_desc[:200].replace(" ", "_").replace("\"", "")
-                            mask_name = f"{image_name.split(".")[0]}_{mask_name}.png"
+                            image_stem = os.path.splitext(image_name)[0]
+                            mask_name = f"{image_stem}_{mask_name}.png"
 
                             Image.fromarray((mask * 255)).save(os.path.join(train_data_save_path, "original_mask", mask_name))
 
@@ -70,7 +71,7 @@ def extract_data(annotated_data_path, train_data_save_path, subdir):
                             rate = white_pixels / area
 
                             entry = {
-                                "image_id": image_name.split(".")[0],
+                                "image_id": image_stem,
                                 "mask_id": f"{subdir}_{id_num}",
                                 "mask_name": mask_name,
                                 "original_image_size": [data["width"], data["Height"]],
@@ -92,14 +93,16 @@ def extract_data(annotated_data_path, train_data_save_path, subdir):
 
                     # semantic segmentation data
                     for label, merged_mask in masks.items():
-                        mask_name = f"{image_name.split(".")[0]}_{label}.png"
+                        image_stem = os.path.splitext(image_name)[0]
+                        safe_label = label.replace("/", "").replace(".", "").replace(" ", "_").replace("\"", "")
+                        mask_name = f"{image_stem}_{safe_label}.png"
                         Image.fromarray((merged_mask * 255)).save(os.path.join(train_data_save_path, "original_mask", mask_name))
                         white_pixels = np.sum(merged_mask)
                         area = data["width"] * data["Height"]
                         rate = white_pixels / area
 
                         entry = {
-                            "image_id": image_name.split(".")[0],
+                            "image_id": image_stem,
                             "mask_id": f"{subdir}_{id_num}",
                             "mask_name": mask_name,
                             "original_image_size": [data["width"], data["Height"]],
@@ -145,7 +148,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--annotated_data_path", type=str, required=True, help="Path to the annotated data directory")
     parser.add_argument("--train_data_save_path", type=str, required=True, help="Path to save the organized training data")
-    parser.add_argument("--sa_start_num", type=str, required=True, help="Start number for SA folders")
-    parser.add_argument("--sa_end_num", type=str, required=True, help="End number for SA folders")
+    parser.add_argument("--sa_start_num", type=int, required=True, help="Start number for SA folders")
+    parser.add_argument("--sa_end_num", type=int, required=True, help="End number for SA folders")
     args = parser.parse_args()
     main(args)

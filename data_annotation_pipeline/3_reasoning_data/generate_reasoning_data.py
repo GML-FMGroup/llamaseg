@@ -45,7 +45,7 @@ def resize_and_pad_image(original_image, target_size, mode):
     return black_canvas
 
 
-def generate_data(image, text, max_new_tokens=32):
+def generate_data(qwen_model, qwen_processor, image, text, max_new_tokens=32):
     conversation = [
         {
             "role": "user",
@@ -79,7 +79,7 @@ def decode_rle(rle_data):
     return mask_utils.decode(rle_data)
 
 
-def process_json(image_root_path, json_path, instance_dict):
+def process_json(image_root_path, json_path, data_root_path, qwen_model, qwen_processor, instance_dict):
     parent_dir = os.path.dirname(json_path)
     if "final_ref_json_add_label_counts" in parent_dir:
         parent_dir = os.path.dirname(parent_dir)
@@ -93,7 +93,7 @@ def process_json(image_root_path, json_path, instance_dict):
     jpg_filename = os.path.splitext(json_filename)[0]  # remove .json
     jpg_path = os.path.join(image_root_path, sa_dir, f"{jpg_filename}.jpg")
 
-    output_path = os.path.join(SAVE_JSON_PATH, sa_dir, 'reasoning_json', json_filename)
+    output_path = os.path.join(data_root_path, sa_dir, 'reasoning_data', json_filename)
     if os.path.exists(output_path):
         return
 
@@ -113,8 +113,9 @@ def process_json(image_root_path, json_path, instance_dict):
     unique_labels = {ann["label"].lower(): is_instance_object(ann["label"].lower(), instance_dict) for ann in data["annotations"]}
 
     for ann in data["annotations"]:
-        ann["is_instance"] = unique_labels[ann["label"]]
-        if not unique_labels[ann["label"]] or data["label_counts"][ann["label"]] > 1:
+        label_key = ann["label"].lower()
+        ann["is_instance"] = unique_labels[label_key]
+        if not unique_labels[label_key] or data["label_counts"].get(ann["label"], 0) > 1:
             ann["reason_desc"] = ""
             continue
 
@@ -145,8 +146,8 @@ Highlighted in green: [reasoning description]
 ✓ Highlighted in green: the electrical appliances used for heating food
 """
 
-        reason_desc = generate_data(image_add_mask_pil, prompt).replace("Highlighted in green: ", "")
-        if reason_desc[-1] == ".":
+        reason_desc = generate_data(qwen_model, qwen_processor, image_add_mask_pil, prompt).replace("Highlighted in green: ", "")
+        if reason_desc and reason_desc[-1] == ".":
             reason_desc = reason_desc[:-1]
         ann["reason_desc"] = reason_desc
 
@@ -175,7 +176,7 @@ def main(args):
             ):
             file_path = os.path.join(args.data_root_path, sa_dir, "label_data", filename)
             if not os.path.exists(os.path.join(args.data_root_path, sa_dir, "reasoning_data", filename)):
-                process_json(image_root_path, file_path, args.data_root_path)
+                process_json(args.image_root_path, file_path, args.data_root_path, qwen_model, qwen_processor, instance_dict)
 
 
 if __name__ == "__main__":
@@ -184,7 +185,7 @@ if __name__ == "__main__":
     parser.add_argument("--image_root_path", type=str, required=True)
     parser.add_argument("--model_path", type=str, required=True)
     parser.add_argument("--project_path", type=str, default="./")
-    parser.add_argument("--sa_start_num", type=str, required=True)
-    parser.add_argument("--sa_end_num", type=str, required=True)
+    parser.add_argument("--sa_start_num", type=int, required=True)
+    parser.add_argument("--sa_end_num", type=int, required=True)
     args = parser.parse_args()
     main(args)

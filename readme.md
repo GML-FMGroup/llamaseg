@@ -1,234 +1,301 @@
 # LlamaSeg: Image Segmentation via Autoregressive Mask Generation
+
+**Accepted by ECCV 2026.**
+
 **[Paper](https://arxiv.org/abs/2505.19422) | [Dataset](https://huggingface.co/datasets/GML-FMGroup/LlamaSeg)**
 
-This repository hosts the official implementation of **LlamaSeg**, an image segmentation method based on autoregressive mask generation. We also introduce a data annotation pipeline.
+This repository contains the official implementation of **LlamaSeg**, an image segmentation framework that formulates mask prediction as autoregressive mask generation. It includes:
 
----
+- **LlamaSeg**, trained from randomly initialized autoregressive segmentation models.
+- **JanusSeg**, built on Janus-Pro with LoRA fine-tuning.
+- A **data annotation pipeline** for producing label, referring-expression, and reasoning segmentation annotations.
 
-## 1. Installation
+## News
 
-1. Clone the repository and navigate into it:
-   ```bash
-   git clone https://github.com/GML-FMGroup/LlamaSeg.git
-   cd LlamaSeg
+- **2026-06-20:** LlamaSeg was accepted by **ECCV 2026**.
 
-2. Create a Conda environment:
-
-   ```bash
-   conda create -n llamaseg python=3.10 -y
-   conda activate llamaseg
-   ```
-
-3. Install PyTorch and Torchvision matching your CUDA version.
-   For example, using PyTorch 2.1.2 with CUDA 12.1:
-
-   ```bash
-   pip install torch==2.1.2+cu121 torchvision==0.16.2+cu121 -f https://download.pytorch.org/whl/torch_stable.html
-   ```
-
-4. Install other dependencies:
-
-   ```bash
-   pip install -r requirements.txt
-   ```
-
----
-
-## 2. Download and Organize Datasets
-
-### 2.1 Existing Datasets
-
-Download the following datasets: 
-- Semantic segmentation datasets: [ADE20K](http://data.csail.mit.edu/places/ADEchallenge/ADEChallengeData2016.zip), [COCO-Stuff](http://calvin.inf.ed.ac.uk/wp-content/uploads/data/cocostuffdataset/stuffthingmaps_trainval2017.zip)
-- Referring segmentation datasets: [refCOCO](https://web.archive.org/web/20220413011718/https://bvisionweb1.cs.unc.edu/licheng/referit/data/refcoco.zip), [refCOCO+](https://web.archive.org/web/20220413011656/https://bvisionweb1.cs.unc.edu/licheng/referit/data/refcoco+.zip), [refCOCOg](https://web.archive.org/web/20220413012904/https://bvisionweb1.cs.unc.edu/licheng/referit/data/refcocog.zip), [refCLEF](https://web.archive.org/web/20220413011817/https://bvisionweb1.cs.unc.edu/licheng/referit/data/refclef.zip)
-
-
-Organize them as below:
+## Repository Layout
 
 ```text
-Dataset
-└── Exist_dataset
-    ├── ade20k
-    │   ├── annotations
-    │   └── images
-    ├── coco
-    │   └── train2017
-    │       ├── 000000000009.jpg
-    │       └── ...
-    ├── cocostuff
-    │   └── train2017
-    │       ├── 000000000009.png
-    │       └── ...
-    └── refer_seg
-        ├── images
-        │   ├── saiapr_tc-12
-        │   └── mscoco
-        │       └── images
-        │           └── train2014
-        ├── refclef
-        ├── refcoco
-        ├── refcoco+
-        └── refcocog
+segmentation-with-gpt/
+|-- LlamaSeg/                    # LlamaSeg training and inference code
+|-- JanusSeg/                    # Janus-Pro based segmentation code
+|-- data_annotation_pipeline/    # SA-1B annotation pipeline
+|-- utils/                       # Dataset conversion and organization scripts
+|-- requirements.txt             # Main Python dependencies
+|-- readme.md                    # Project documentation
+`-- LICENSE
 ```
 
-> **Note:** Before running any scripts, update all path variables in the scripts to point to these directories.
+## Installation
 
-### 2.2 Extract Train Data
-
-Run data extraction scripts:
+The code is tested with Python 3.10 and Linux-style shell scripts.
 
 ```bash
-bash utils/extract_exist_data.sh
+git clone https://github.com/GML-FMGroup/segmentation-with-gpt.git
+cd segmentation-with-gpt
+
+conda create -n llamaseg python=3.10 -y
+conda activate llamaseg
+
+# Install PyTorch for your CUDA version. Example for CUDA 12.1:
+pip install torch==2.1.2 torchvision==0.16.2 --index-url https://download.pytorch.org/whl/cu121
+
+pip install -r requirements.txt
 ```
 
-After extraction, the directory should look like:
+Some optional components require extra packages:
+
+- GroundingDINO is required by `data_annotation_pipeline/1_label_data/generate_box_by_groundingdino.py`.
+- OpenDataLab downloads require `openxlab login`.
+- Large Qwen2-VL/Janus checkpoints require enough GPU memory and Hugging Face access.
+
+## Data Preparation
+
+### Existing Segmentation Datasets
+
+Download the required source datasets:
+
+- Semantic segmentation: [ADE20K](http://data.csail.mit.edu/places/ADEchallenge/ADEChallengeData2016.zip), [COCO-Stuff](http://calvin.inf.ed.ac.uk/wp-content/uploads/data/cocostuffdataset/stuffthingmaps_trainval2017.zip)
+- Referring segmentation: [refCOCO](https://web.archive.org/web/20220413011718/https://bvisionweb1.cs.unc.edu/licheng/referit/data/refcoco.zip), [refCOCO+](https://web.archive.org/web/20220413011656/https://bvisionweb1.cs.unc.edu/licheng/referit/data/refcoco+.zip), [refCOCOg](https://web.archive.org/web/20220413012904/https://bvisionweb1.cs.unc.edu/licheng/referit/data/refcocog.zip), [refCLEF](https://web.archive.org/web/20220413011817/https://bvisionweb1.cs.unc.edu/licheng/referit/data/refclef.zip)
+
+Expected source layout:
 
 ```text
-Dataset
-└── Train_data
-    ├── jsonl
-    │   ├── ade20k.jsonl
-    │   └── ...
-    ├── original_image
-    │   └── refclef
-    │       ├── 25.jpg
-    │       └── ...
-    └── original_mask
-        ├── ade20k
-        ├── cocostuff
-        ├── refcoco
-        ├── refcoco+
-        ├── refcocog
-        └── refclef
-
+Dataset/
+`-- Exist_dataset/
+    |-- ade20k/
+    |   |-- annotations/
+    |   `-- images/
+    |-- coco/
+    |   `-- train2017/
+    |-- cocostuff/
+    |   `-- train2017/
+    `-- refer_seg/
+        |-- images/
+        |   |-- saiapr_tc-12/
+        |   `-- mscoco/images/train2014/
+        |-- refclef/
+        |-- refcoco/
+        |-- refcoco+/
+        `-- refcocog/
 ```
 
-### 2.3 SA-1B Dataset Preparation
-
-1. Download raw SA-1B images (Download from the [official website](https://ai.facebook.com/datasets/segment-anything/) or [OpenDataLab](https://opendatalab.com/OpenDataLab/SA-1B)) and place required `.jpg` files in `Dataset/original_image/sa/` by filtering names listed in `utils/sa_images.csv`.
-2. Download the [annotated masks](https://huggingface.co/datasets/GML-FMGroup/LlamaSeg) and organize them into the following directory structure
-
-```text
-Dataset
-└── Annotated_sa1b_data
-    ├── sa_000000
-    │   ├── sa_5265.json
-    │   └── ...
-    ├── sa_000001
-    └── ...
-```
-
-3. Organize SA-1B data:
+Before extracting data, edit paths in `utils/extract_exist_data.sh`.
 
 ```bash
-bash utils/organize_sa1b_data.sh
+cd utils
+bash extract_exist_data.sh
 ```
 
-Final layout:
+The organized training data should follow this layout:
 
 ```text
-Dataset
-└── Train_data
-    ├── jsonl
-    │   ├── ade20k.jsonl
-    │   ├── ...
-    │   ├── sa_000000.jsonl
-    │   ├── sa_000001.jsonl
-    │   └── ...
-    ├── original_image
-    │   ├── refclef
-    │   └── sa
-    │       ├── sa_5265.jpg
-    │       └── ...
-    └── original_mask
-        ├── ade20k
-        ├── ...
-        └── sa
-            ├── sa_5265_sea.png
-            └── ...
+Dataset/
+`-- Training_data/
+    |-- jsonl_train/
+    |   |-- ade20k.jsonl
+    |   |-- cocostuff.jsonl
+    |   `-- refcoco.jsonl
+    |-- original_image/
+    |   `-- refclef/
+    `-- original_mask/
+        |-- ade20k/
+        |-- cocostuff/
+        |-- refcoco/
+        |-- refcoco+/
+        |-- refcocog/
+        `-- refclef/
 ```
 
----
+### SA-1B Data
 
-## 3. Model Download
+1. Download SA-1B images from the [Segment Anything dataset page](https://ai.facebook.com/datasets/segment-anything/) or [OpenDataLab](https://opendatalab.com/OpenDataLab/SA-1B).
+2. Download the annotated masks from the [LlamaSeg dataset page](https://huggingface.co/datasets/GML-FMGroup/LlamaSeg).
+3. Organize the annotations like this:
 
-1. **[SigLIP2](https://huggingface.co/google/siglip2-large-patch16-256) (256×256):**
+```text
+Dataset/
+`-- Annotated_sa1b_data/
+    |-- sa_000000/
+    |   |-- sa_5265.json
+    |   `-- ...
+    |-- sa_000001/
+    `-- ...
+```
 
-   ```bash
-   huggingface-cli download --resume-download google/siglip2-large-patch16-256 --local-dir path_to_model_save_dir
-   ```
+Then edit paths in `utils/organize_sa1b_data.sh` and run:
 
-2. **[VQGAN](https://huggingface.co/peizesun/llamagen_t2i/resolve/main/vq_ds16_t2i.pt):**
+```bash
+cd utils
+bash organize_sa1b_data.sh
+```
 
-   ```bash
-   wget https://huggingface.co/peizesun/llamagen_t2i/resolve/main/vq_ds16_t2i.pt
-   ```
+## Path Configuration
 
-3. **[Janus Pro](https://huggingface.co/deepseek-ai/Janus-Pro-1B):**
+Before training, update dataset roots in both files:
 
-   ```bash
-   huggingface-cli download --resume-download deepseek-ai/Janus-Pro-1B --local-dir path_to_model_save_dir
-   ```
+- `LlamaSeg/dataset/dataset_utils.py`
+- `JanusSeg/dataset/dataset_utils.py`
 
----
+Set these variables to your local dataset directories:
 
-## 4. Training
+```python
+exist_image_data_root_path = "path_to_exist_dataset"
+exist_train_data_root_path = "path_to_train_dataset"
+sa_image_data_root_path = "path_to_sa_dataset"
+```
 
-> Update model and data paths in scripts before running.
+Also edit the placeholder paths in the training and inference shell scripts before running them.
 
-### 4.1 LlamaSeg (Parameter Random Init)
+## Model Preparation
 
-* Pretrain on SA and referring datasets:
+Download the required model checkpoints:
 
-  ```bash
-  cd LlamaSeg
-  bash pretrain.sh
-  ```
+```bash
+# SigLIP2 image/text encoder
+huggingface-cli download google/siglip2-large-patch16-256 \
+  --local-dir /path/to/models/siglip2-large-patch16-256
 
-* Fine-tune on semantic or referring segmentation data:
+# VQGAN checkpoint
+wget https://huggingface.co/peizesun/llamagen_t2i/resolve/main/vq_ds16_t2i.pt \
+  -O /path/to/models/vq_ds16_t2i.pt
 
-  ```bash
-  bash sft.sh
-  ```
+# Janus-Pro base model
+huggingface-cli download deepseek-ai/Janus-Pro-1B \
+  --local-dir /path/to/models/Janus-Pro-1B
+```
 
-### 4.2 JanusSeg (Janus Pro)
+## Training
 
-* Pretrain:
+All shell scripts now resolve their own directory, so they can be launched from either the repository root or the module directory. Replace placeholder paths before running.
 
-  ```bash
-  cd JanusSeg
-  bash pretrain.sh
-  ```
+### LlamaSeg
 
-* Fine-tune:
+```bash
+bash LlamaSeg/pretrain.sh
+bash LlamaSeg/sft.sh
+```
 
-  ```bash
-  bash sft.sh
-  ```
+Important arguments:
 
----
+- `--vq_ckpt`: path to `vq_ds16_t2i.pt`
+- `--data_path`: organized training data root
+- `--clip_model_path`: Hugging Face model name or local SigLIP/CLIP directory
+- `--selected_dataset`: pipe-separated dataset names, such as `sa|refcoco|refcoco+|refcocog|refclef`
 
-## 5. Inference
+### JanusSeg
 
-### 5.1 LlamaSeg
+```bash
+bash JanusSeg/pretrain.sh
+bash JanusSeg/sft.sh
+```
+
+Important arguments:
+
+- `--data_path`: organized training data root
+- `--pretrained_model`: Hugging Face model name or local Janus-Pro directory
+- `--sft_checkpoint_from_pretrain`: LoRA checkpoint produced by pretraining
+- `--selected_dataset`: pipe-separated dataset names, such as `ade20k|cocostuff`
+
+## Inference
+
+### LlamaSeg Single-Image Inference
+
+Edit `LlamaSeg/seg.sh`, then run:
+
+```bash
+bash LlamaSeg/seg.sh
+```
+
+Or call the Python entry directly:
 
 ```bash
 cd LlamaSeg
-bash seg.sh
+python autoregressive/sample/seg.py \
+  --image_path /path/to/image.jpg \
+  --input_text "Segment the sky in the image." \
+  --clip_model_name SigLIP \
+  --clip_model_path /path/to/siglip2-large-patch16-256 \
+  --vq_ckpt /path/to/vq_ds16_t2i.pt \
+  --llama_model Llama_B \
+  --llama_type sft \
+  --llama_ckpt /path/to/llamaseg_checkpoint.pt \
+  --output_dir ./vis_output
 ```
 
-### 5.2 JanusSeg
+### LlamaSeg Batch Inference and Benchmark
+
+```bash
+cd LlamaSeg
+python autoregressive/sample/batch_seg.py \
+  --jsonl_path /path/to/eval.jsonl \
+  --dataset ade20k \
+  --image_root /path/to/images \
+  --llama_ckpt /path/to/llamaseg_checkpoint.pt \
+  --vq_ckpt /path/to/vq_ds16_t2i.pt \
+  --output_dir ./vis_output_batch
+
+python autoregressive/sample/benchmark_efficiency.py \
+  --jsonl_path /path/to/eval.jsonl \
+  --dataset ade20k \
+  --image_root /path/to/images \
+  --llama_ckpt /path/to/llamaseg_checkpoint.pt \
+  --vq_ckpt /path/to/vq_ds16_t2i.pt
+```
+
+### JanusSeg Inference
+
+Edit `JanusSeg/seg.sh`, then run:
+
+```bash
+bash JanusSeg/seg.sh
+```
+
+Or call the Python entry directly:
 
 ```bash
 cd JanusSeg
-bash seg.sh
+python seg.py \
+  --base_model_path /path/to/Janus-Pro-1B \
+  --checkpoint_path /path/to/janusseg_lora_checkpoint \
+  --image_path /path/to/image.jpg \
+  --text "Segment the sky in the image." \
+  --output_dir ./seg_output
 ```
 
----
+## Data Annotation Pipeline
+
+The annotation pipeline is under `data_annotation_pipeline/`:
+
+```text
+data_annotation_pipeline/
+|-- 1_label_data/       # Qwen label generation, GroundingDINO boxes, mask filtering
+|-- 2_referring_data/   # Referring-expression generation and filtering
+`-- 3_reasoning_data/   # Reasoning-expression generation
+```
+
+Install the additional dependencies:
+
+```bash
+pip install -r data_annotation_pipeline/requirements.txt
+```
+
+See `data_annotation_pipeline/readme.md` for step-by-step commands. Each `.sh` file contains placeholder paths that must be edited before use.
+
+## Verification
+
+A lightweight repository sanity check can be run without downloading models:
+
+```bash
+python -m py_compile $(find . -name "*.py" -not -path "*/__pycache__/*")
+```
+
+Full training and inference require the datasets and checkpoints described above.
 
 ## Citation
 
-If our work helps your research, please cite:
+If this work helps your research, please cite:
 
 ```bibtex
 @article{deng2025llamaseg,
@@ -241,4 +308,4 @@ If our work helps your research, please cite:
 
 ## Acknowledgments
 
-This repository benefits from the excellent work of **[LlamaGen](https://github.com/FoundationVision/LlamaGen)**, **[Janus](https://github.com/deepseek-ai/Janus)**, **[SigLIP2](https://arxiv.org/abs/2502.14786)**, **[Qwen2-VL](https://github.com/QwenLM/Qwen2-VL)**, **[SAM](https://github.com/facebookresearch/segment-anything)**, and **[LISA](https://github.com/dvlab-research/LISA)**.
+This repository builds on excellent open-source projects including [LlamaGen](https://github.com/FoundationVision/LlamaGen), [Janus](https://github.com/deepseek-ai/Janus), [SigLIP2](https://arxiv.org/abs/2502.14786), [Qwen2-VL](https://github.com/QwenLM/Qwen2-VL), [SAM](https://github.com/facebookresearch/segment-anything), and [LISA](https://github.com/dvlab-research/LISA).

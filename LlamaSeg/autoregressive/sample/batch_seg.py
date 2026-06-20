@@ -46,7 +46,7 @@ def build_prompt(record, prompt_template):
 
 def load_llama_model(args, device, precision, code_len):
     llama_model = Llama_models[args.llama_model](
-        model_type=args.llama_model,
+        model_type=args.llama_type,
         vocab_size=args.codebook_size,
         text_token_num=args.text_token_num,
         text_feature_dim=args.text_feature_dim,
@@ -307,6 +307,7 @@ if __name__ == "__main__":
     parser.add_argument("--image_size", type=int, choices=[224, 256, 384], default=256)
     # Llama model
     parser.add_argument("--llama_model", type=str, choices=list(Llama_models.keys()), default="Llama_B")
+    parser.add_argument("--llama_type", type=str, choices=["pretrain", "sft"], default="sft")
     parser.add_argument("--llama_ckpt", type=str, required=True)
     # other
     parser.add_argument("--seed", type=int, default=0)

@@ -141,8 +141,9 @@ def process_json(image_root_path, json_path, data_root_path, qwen_model, qwen_pr
     unique_labels = {ann["label"].lower(): is_instance_object(qwen_model, qwen_processor, ann["label"].lower(), image_pil, instance_dict) for ann in data["annotations"]}
 
     for ann in data["annotations"]:
-        ann["is_instance"] = unique_labels[ann["label"]]
-        if not unique_labels[ann["label"]]:
+        label_key = ann["label"].lower()
+        ann["is_instance"] = unique_labels[label_key]
+        if not unique_labels[label_key]:
             ann["ref_desc"] = ""
             continue
 
@@ -181,7 +182,7 @@ Highlighted in green: [visual-spatial fusion descriptor]
 ✓ Highlighted in green: the giraffe standing to the left of a tree
 """
 
-        ref_desc = generate_data(image_add_mask_pil, prompt).replace("Highlighted in green: ", "")
+        ref_desc = generate_data(qwen_model, qwen_processor, image_add_mask_pil, prompt).replace("Highlighted in green: ", "")
 
         # cross verification
         prompt = f"""### System Instructions
@@ -201,7 +202,7 @@ Conclusion: [Yes/No]. Reasons: [Analysis]
 ```
 """
 
-        self_validation_result = generate_data(image_add_mask_valid_pil, prompt, max_new_tokens=4)
+        self_validation_result = generate_data(qwen_model, qwen_processor, image_add_mask_valid_pil, prompt, max_new_tokens=4)
         if "yes" in self_validation_result.lower():
             ann["ref_desc"] = ref_desc
         else:
@@ -233,7 +234,7 @@ Conclusion: [Yes/No]. Reasons: [Analysis]
 ```
 """
 
-            cross_validation_result = generate_data(image_add_mask_valid_pil, prompt, max_new_tokens=4)
+            cross_validation_result = generate_data(qwen_model, qwen_processor, image_add_mask_valid_pil, prompt, max_new_tokens=4)
             if "yes" in cross_validation_result.lower():
                 cross_valid_res = False
                 break
@@ -272,7 +273,7 @@ def main(args):
             ):
             file_path = os.path.join(args.data_root_path, sa_dir, "label_data", filename)
             if not os.path.exists(os.path.join(args.data_root_path, sa_dir, "preliminary_ref_result", filename)):
-                process_json(image_root_path, file_path, args.data_root_path, qwen_model, qwen_processor, instance_dict)
+                process_json(args.image_root_path, file_path, args.data_root_path, qwen_model, qwen_processor, instance_dict)
         
         
     with open(os.path.join(args.project_path, 'instance_dict.json'), 'w', encoding='utf-8') as f:
@@ -285,8 +286,7 @@ if __name__ == "__main__":
     parser.add_argument("--image_root_path", type=str, required=True)
     parser.add_argument("--model_path", type=str, required=True)
     parser.add_argument("--project_path", type=str, default="./")
-    parser.add_argument("--sa_start_num", type=str, required=True)
-    parser.add_argument("--sa_end_num", type=str, required=True)
+    parser.add_argument("--sa_start_num", type=int, required=True)
+    parser.add_argument("--sa_end_num", type=int, required=True)
     args = parser.parse_args()
     main(args)
-
