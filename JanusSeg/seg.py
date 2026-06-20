@@ -103,7 +103,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="JanusSeg Segmentation Inference")
     parser.add_argument("--base_model_path", type=str, default="deepseek-ai/Janus-Pro-1B", help="Base model identifier")
     parser.add_argument("--checkpoint_path", type=str, required=True, help="Path to the LoRA checkpoint")
-    parser.add_argument("--iamge_path", type=str, required=True, help="Path to the input image")
+    parser.add_argument("--image_path", type=str, required=True, help="Path to the input image")
     parser.add_argument("--text", type=str, required=True, help="Text prompt for segmentation")
     parser.add_argument("--output_dir", type=str, default="./vis_output", help="Directory to save output mask")
     args = parser.parse_args()

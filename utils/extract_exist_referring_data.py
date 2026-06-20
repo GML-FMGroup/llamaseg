@@ -35,7 +35,7 @@ def init_ref(base_image_dir, dataset_name):
 
     for item in loaded_images:
         item = item.copy()
-        if ds == "refclef":
+        if dataset_name == "refclef":
             item["file_name"] = os.path.join(
                 base_image_dir, "images/saiapr_tc-12", item["file_name"]
             )
@@ -46,6 +46,13 @@ def init_ref(base_image_dir, dataset_name):
         images_list.append(item)
 
     annotations = refer_api.Anns
+
+    img2refs = {}
+    for ref in refs_train:
+        image_id = ref["image_id"]
+        if image_id not in img2refs:
+            img2refs[image_id] = []
+        img2refs[image_id].append(ref)
 
     print(
         "dataset {} (refs {}) (train split) has {} images and {} annotations.".format(
@@ -59,7 +66,7 @@ def init_ref(base_image_dir, dataset_name):
     return images_list, annotations, img2refs
 
 
-def extract_masks_from_image(refs, image_info):
+def extract_masks_from_image(refs, image_info, annotations):
     sents = []
     ann_ids = []
     for ref in refs:
@@ -162,7 +169,7 @@ def extract_data(
 
     mask_num = 0
     with open(jsonl_path, "w", encoding="utf-8") as outfile:
-        for i in tqdm(range(len(labels_list)), desc=f"Processing {dataset_name}"):
+        for i in tqdm(range(len(images_list)), desc=f"Processing {dataset_name}"):
             image_info = images_list[i]
             image_path = image_info["file_name"]
             image_basename_without_jpg = os.path.basename(image_path)[:-4]
@@ -171,7 +178,7 @@ def extract_data(
             if len(refs) == 0:
                 continue
 
-            sents, masks = extract_masks_from_image(refs, image_info)
+            sents, masks = extract_masks_from_image(refs, image_info, annotations)
             for object_name, mask in zip(sents, masks):
                 object_name_filtered = object_name.replace("/", "").replace(" ", "").replace("$", "")
                 mask_save_path = os.path.join(mask_save_dir, f"{image_basename_without_jpg}_{object_name_filtered}.png")
@@ -188,7 +195,7 @@ def extract_data(
                     connected_regions = 1
 
                 outfile.write(json.dumps({
-                    "image_id": bsname,
+                    "image_id": image_id,
                     "mask_id": f"{mask_num}",
                     "mask_name": f"{image_basename_without_jpg}_{object_name_filtered}.png",
                     "original_image_size": mask_image.size, 

@@ -22,7 +22,7 @@ from torchvision import transforms
 import cv2
 import matplotlib.pyplot as plt
 from dataset.dataset_utils import clean_text, denormalize
-  
+from autoregressive.models.io_model import IOModel as IO_Model
 
 def main(args):
     # Setup PyTorch:
@@ -31,15 +31,19 @@ def main(args):
     torch.backends.cudnn.benchmark = False
     torch.set_grad_enabled(False)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    precision = {'none': torch.float32, 'bf16': torch.bfloat16, 'fp16': torch.float16}[args.precision]
+    precision = {
+        "fp32": torch.float32,
+        "bf16": torch.bfloat16,
+        "fp16": torch.float16,
+    }[args.precision]
     
-    IO_model = IOModel(args, device, precision)
+    IO_model = IO_Model(args, device, precision)
 
     latent_size = args.image_size // args.downsample_size
     code_len = latent_size ** 2
     # assert code_len == args.image_token_num
     llama_model = Llama_models[args.llama_model](
-        model_type=args.llama_type,
+        model_type=args.llama_model,
         vocab_size=args.codebook_size,
 
         text_token_num=args.text_token_num,
@@ -71,7 +75,11 @@ def main(args):
     input_images = torch.from_numpy(np.array(image))
 
     _, input_image_feature, input_text_feature, attn_masks = IO_model(
-        output_masks=torch.zeros((1, args.image_size, image_size), dtype=precision, device=device),
+        output_masks=torch.zeros(
+            (1, 3, args.image_size, args.image_size),
+            dtype=torch.float32,
+            device=device
+        ),
         input_images=input_images.unsqueeze(0),
         texts=[clean_text(args.input_text)],
         valid=torch.tensor(1),
@@ -86,7 +94,7 @@ def main(args):
 
     mask = IO_model.vq_model.decode_code(code_generate, [1, args.codebook_embed_dim, latent_size, latent_size]).cpu() # output value is between [-1, 1]
     # output_mask_np = (denormalize(mask).numpy().transpose(1, 2, 0) * 255).astype(np.uint8)
-    output_mask_np = (mask[0, 0] > 0).astype(np.uint8) * 255  # binary mask
+    output_mask_np = ((mask[0, 0] > 0).to(torch.uint8) * 255).numpy()  # binary mask
     output_mask_image = Image.fromarray(output_mask_np)
 
     os.makedirs(args.output_dir, exist_ok=True)
@@ -119,7 +127,8 @@ if __name__ == "__main__":
     parser.add_argument("--llama_ckpt", type=str, required=True, help="ckpt path for llama model")
     # other
     parser.add_argument("--seed", type=int, default=0, help="random seed for reproducibility")
-    parser.add_argument("--precision", type=str, default='bf16', choices=["fp32", "fp16", "bf16"], help="precision for model")
+    parser.add_argument("--precision", type=str, default='fp32', choices=["fp32", "fp16", "bf16"], help="precision for model")
     parser.add_argument("--output_dir", type=str, default='./vis_output', help="output directory for generated masks")
+    parser.add_argument("--downsample_size", type=int, default=16, help="downsample size of VQ model")
     args = parser.parse_args()
     main(args)

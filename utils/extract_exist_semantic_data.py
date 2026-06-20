@@ -12,7 +12,7 @@ from tqdm import tqdm
 
 
 def init_ade20k(base_image_dir):
-    with open(os.path.join("utils", "ade20k_classes.json"), "r") as f:
+    with open(os.path.join("ade20k_classes.json"), "r") as f:
         ade20k_classes = json.load(f)
     ade20k_classes = np.array(ade20k_classes)
     image_ids = sorted(

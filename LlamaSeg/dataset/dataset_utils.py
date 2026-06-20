@@ -224,7 +224,7 @@ def visualize_images(original_image: np.ndarray, original_mask: np.ndarray, stac
     plt.close(fig)
 
 
-def denormalize(tensor: torch.Tensor, mean: List = [0.5, 0.5, 0.5], std: List = =[0.5, 0.5, 0.5]):
+def denormalize(tensor: torch.Tensor, mean: List = [0.5, 0.5, 0.5], std: List = [0.5, 0.5, 0.5]):
     denorm = tensor.clone()
     if type(mean) == list:
         if len(denorm.shape) == 3:
